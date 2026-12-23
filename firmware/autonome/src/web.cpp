@@ -1,0 +1,254 @@
+#include "web.h"
+#include "config.h"
+#include "icon.h"
+#include "ota.h"
+#include "turret.h"
+#include "ui.h"
+#include <ArduinoJson.h>
+#include <DNSServer.h>
+#include <WebServer.h>
+#include <WiFi.h>
+#include <time.h>
+
+bool pendingReboot = false;
+int pendingOta = 0;
+
+static WebServer server(80);
+static DNSServer dns;
+static bool ap = false;
+
+static void sendJson(JsonDocument &d) {
+  String s;
+  serializeJson(d, s);
+  server.send(200, "application/json", s);
+}
+static void sendConfig() {
+  JsonDocument d;
+  configToJson(d);
+  sendJson(d);
+}
+static void sendOk() { server.send(200, "application/json", "{\"ok\":true}"); }
+static bool body(JsonDocument &d) {
+  if (deserializeJson(d, server.arg("plain"))) {
+    server.send(400, "application/json", "{\"error\":\"JSON invalide\"}");
+    return false;
+  }
+  return true;
+}
+
+static void handleState() {
+  JsonDocument d;
+  d["version"] = FW_VERSION;
+  d["latest"] = otaLatest;
+  d["updStatus"] = otaStatus;
+  d["playing"] = turret.playing();
+  d["tracing"] = turret.tracing();
+  d["calib"] = turret.calib();
+  d["laser"] = turret.laser();
+  d["pattern"] = turret.pattern();
+  d["remaining"] = turret.remainingS();
+  d["pan"] = roundf(turret.pan() * 10) / 10;
+  d["tilt"] = roundf(turret.tilt() * 10) / 10;
+  time_t now = time(nullptr);
+  if (now > 1700000000) {
+    struct tm t;
+    localtime_r(&now, &t);
+    char buf[6];
+    snprintf(buf, sizeof buf, "%02d:%02d", t.tm_hour, t.tm_min);
+    d["time"] = buf;
+    d["wday"] = (t.tm_wday + 6) % 7;  // 0 = lundi
+  }
+  d["ssid"] = WiFi.SSID();
+  d["ip"] = WiFi.localIP().toString();
+  d["rssi"] = WiFi.RSSI();
+  d["host"] = cfg.host;
+  sendJson(d);
+}
+
+static void handleConfigPost() {
+  JsonDocument d;
+  if (!body(d)) return;
+  // Wi-Fi et nom d'hôte passent par /api/wifi et /api/network (redémarrage)
+  d.remove("host");
+  d.remove("tz");
+  configFromJson(d, false);
+  configSave();
+  sendConfig();
+}
+
+static void handlePlay() {
+  JsonDocument d;
+  if (!body(d)) return;
+  turret.startPlay(d["pattern"] | cfg.pattern, d["intensity"] | cfg.intensity, d["duration"] | cfg.duration);
+  sendOk();
+}
+
+static void handleAim() {
+  JsonDocument d;
+  if (!body(d)) return;
+  turret.aim(d["pan"] | turret.pan(), d["tilt"] | turret.tilt());
+  sendOk();
+}
+
+static void handleLaser() {
+  JsonDocument d;
+  if (!body(d)) return;
+  if (turret.playing() || turret.tracing()) turret.stop();
+  turret.setLaser(d["on"] | false);
+  sendOk();
+}
+
+static void handleCalib() {
+  JsonDocument d;
+  if (!body(d)) return;
+  turret.setCalib(d["on"] | false);
+  sendOk();
+}
+
+static void handleZone() {
+  JsonDocument d;
+  if (!body(d)) return;
+  String op = d["op"] | "";
+  if (op == "add" && cfg.zoneN < 8) {
+    cfg.zone[2 * cfg.zoneN] = roundf(turret.pan());
+    cfg.zone[2 * cfg.zoneN + 1] = roundf(turret.tilt());
+    cfg.zoneN++;
+  } else if (op == "undo" && cfg.zoneN > 0) {
+    cfg.zoneN--;
+  } else if (op == "clear") {
+    cfg.zoneN = 0;
+  } else if (op == "trace") {
+    turret.traceZone();
+    sendConfig();
+    return;
+  }
+  configSave();
+  sendConfig();
+}
+
+static void handleForbid() {
+  JsonDocument d;
+  if (!body(d)) return;
+  int i = constrain((int)(d["i"] | 0), 0, 3);
+  String op = d["op"] | "";
+  if (op == "a") {
+    cfg.forb[4 * i] = roundf(turret.pan());
+    cfg.forb[4 * i + 1] = roundf(turret.tilt());
+    cfg.forbMask |= (1 << i);
+  } else if (op == "b") {
+    cfg.forb[4 * i + 2] = roundf(turret.pan());
+    cfg.forb[4 * i + 3] = roundf(turret.tilt());
+    cfg.forbMask |= (16 << i);
+  } else if (op == "clear") {
+    cfg.forbMask &= ~((1 << i) | (16 << i));
+  }
+  configSave();
+  sendConfig();
+}
+
+static void handleUpdate() {
+  JsonDocument d;
+  if (!body(d)) return;
+  pendingOta = (d["install"] | false) ? 2 : 1;
+  sendOk();
+}
+
+static void handleNetwork() {
+  JsonDocument d;
+  if (!body(d)) return;
+  JsonDocument f;
+  if (d["host"].is<const char *>()) f["host"] = d["host"];
+  if (d["tz"].is<const char *>()) f["tz"] = d["tz"];
+  configFromJson(f, false);
+  configSave();
+  sendOk();
+  pendingReboot = true;
+}
+
+static void handleWifi() {
+  JsonDocument d;
+  if (!body(d)) return;
+  const char *ssid = d["ssid"] | "";
+  if (strlen(ssid) == 0) {
+    server.send(400, "application/json", "{\"error\":\"ssid manquant\"}");
+    return;
+  }
+  strlcpy(cfg.wifiSsid, ssid, sizeof cfg.wifiSsid);
+  strlcpy(cfg.wifiPass, d["pass"] | "", sizeof cfg.wifiPass);
+  if (d["host"].is<const char *>()) strlcpy(cfg.host, sanitizeHost(d["host"]).c_str(), sizeof cfg.host);
+  configSave();
+  sendOk();
+  pendingReboot = true;
+}
+
+static void handleScan() {
+  JsonDocument d;
+  JsonArray a = d.to<JsonArray>();
+  int n = WiFi.scanNetworks();
+  for (int i = 0; i < n && i < 20; i++) {
+    String s = WiFi.SSID(i);
+    bool dup = false;
+    for (JsonVariant v : a)
+      if (s == v.as<const char *>()) dup = true;
+    if (!dup && s.length()) a.add(s);
+  }
+  WiFi.scanDelete();
+  sendJson(d);
+}
+
+static void handleManifest() {
+  server.send(200, "application/manifest+json",
+              "{\"name\":\"Tourelle laser\",\"short_name\":\"Tourelle\",\"start_url\":\"/\",\"display\":\"standalone\","
+              "\"background_color\":\"#1d1f23\",\"theme_color\":\"#1d1f23\","
+              "\"icons\":[{\"src\":\"/icon.png\",\"sizes\":\"192x192\",\"type\":\"image/png\",\"purpose\":\"any maskable\"}]}");
+}
+
+void webBegin(bool apMode) {
+  ap = apMode;
+  if (ap) {
+    // Portail captif : toute requête DNS renvoie vers la tourelle
+    dns.start(53, "*", WiFi.softAPIP());
+    server.on("/", HTTP_GET, []() { server.send_P(200, "text/html", SETUP_HTML); });
+    server.on("/api/scan", HTTP_GET, handleScan);
+    server.on("/api/wifi", HTTP_POST, handleWifi);
+    server.onNotFound([]() {
+      server.sendHeader("Location", String("http://") + WiFi.softAPIP().toString() + "/");
+      server.send(302, "text/plain", "");
+    });
+  } else {
+    server.on("/", HTTP_GET, []() { server.send_P(200, "text/html", UI_HTML); });
+    server.on("/manifest.json", HTTP_GET, handleManifest);
+    server.on("/icon.png", HTTP_GET, []() {
+      server.sendHeader("Cache-Control", "max-age=86400");
+      server.send_P(200, "image/png", (const char *)ICON_PNG, ICON_PNG_LEN);
+    });
+    server.on("/api/state", HTTP_GET, handleState);
+    server.on("/api/config", HTTP_GET, sendConfig);
+    server.on("/api/config", HTTP_POST, handleConfigPost);
+    server.on("/api/play", HTTP_POST, handlePlay);
+    server.on("/api/stop", HTTP_POST, []() {
+      turret.setCalib(false);
+      turret.stop();
+      sendOk();
+    });
+    server.on("/api/aim", HTTP_POST, handleAim);
+    server.on("/api/laser", HTTP_POST, handleLaser);
+    server.on("/api/calib", HTTP_POST, handleCalib);
+    server.on("/api/zone", HTTP_POST, handleZone);
+    server.on("/api/forbid", HTTP_POST, handleForbid);
+    server.on("/api/update", HTTP_POST, handleUpdate);
+    server.on("/api/network", HTTP_POST, handleNetwork);
+    server.on("/api/wifi", HTTP_POST, handleWifi);
+    server.on("/api/reboot", HTTP_POST, []() {
+      sendOk();
+      pendingReboot = true;
+    });
+    server.onNotFound([]() { server.send(404, "text/plain", "Introuvable"); });
+  }
+  server.begin();
+}
+
+void webLoop() {
+  if (ap) dns.processNextRequest();
+  server.handleClient();
+}

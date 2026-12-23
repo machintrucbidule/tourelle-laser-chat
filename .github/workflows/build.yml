@@ -1,0 +1,23 @@
+# Vérifie que le firmware autonome compile à chaque modification.
+name: Compilation
+
+on:
+  push:
+    branches: [main]
+    paths: ["firmware/autonome/**", ".github/workflows/build.yml"]
+  pull_request:
+    paths: ["firmware/autonome/**"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer PlatformIO
+        run: pip install platformio
+      - name: Compiler
+        working-directory: firmware/autonome
+        run: pio run

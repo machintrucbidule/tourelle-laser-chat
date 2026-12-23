@@ -1,0 +1,875 @@
+# Tourelle laser pour chat - ESP32-C6 Super Mini + 2 servos (pan/tilt) + laser 650 nm
+#
+# Conventions d'angles (vues depuis la tourelle, en regardant la pièce) :
+#   pan  : 0° = droit devant, négatif = gauche, positif = droite   (-90 .. +90)
+#   tilt : 0° = horizontal, -90° = à la verticale vers le bas, positif = vers le haut
+#
+# Neutre des servos (impulsion 1,5 ms) = pan 0° et tilt -45° : c'est la position
+# donnée par l'interrupteur "Calibration servos au neutre" pour visser les palonniers.
+#
+# Zones (toutes en angles pan/tilt, apprises en visant avec le laser) :
+#   - zone de jeu   : polygone de 3 à 8 points ; sans polygone, le rectangle
+#                     "Zone pan gauche/droite" x "Zone tilt bas/haut" s'applique
+#   - zones interdites : jusqu'à 4 rectangles (2 coins opposés chacun)
+#   Pendant un jeu, le laser est coupé dès que la visée sort de la zone de jeu
+#   ou entre dans une zone interdite. En pilotage manuel, rien n'est masqué
+#   (il faut bien voir le point pour apprendre les zones).
+
+substitutions:
+  name: tourelle-laser
+  friendly_name: Tourelle laser
+  # Brochage (bord droit du Super Mini, à côté de 5V / GND / 3V3)
+  pin_pan: GPIO18
+  pin_tilt: GPIO19
+  pin_laser: GPIO20
+  # Sens de rotation : mettre -1.0 si l'axe part à l'envers
+  pan_dir: "1.0"
+  tilt_dir: "1.0"
+  # Angle de tilt quand le servo est au neutre
+  tilt_zero: "-45.0"
+  # Butées mécaniques de la tête (la consigne n'en sort jamais)
+  mech_pan_min: "-90.0"
+  mech_pan_max: "90.0"
+  mech_tilt_min: "-90.0"
+  mech_tilt_max: "30.0"
+  # Position de repos (laser éteint, tête vers le bas)
+  park_pan: "0.0"
+  park_tilt: "-90.0"
+  # Impulsions servo : 2,5 % = 0,5 ms et 12,5 % = 2,5 ms à 50 Hz (course ~180°)
+  servo_min: "2.5%"
+  servo_idle: "7.5%"
+  servo_max: "12.5%"
+  # Vitesse max envoyée aux servos (°/s). SG90/MG90S : ~500 °/s à vide.
+  vmax: "450.0"
+  # Marge de sécurité autour des zones interdites (°)
+  forbid_margin: "2.0"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  comment: Tourelle laser pan/tilt pour faire jouer le chat
+  on_boot:
+    priority: -100
+    then:
+      - light.turn_off: laser
+      - script.execute: park
+      - script.execute: publish_zones
+
+esp32:
+  board: esp32-c6-devkitc-1
+  variant: esp32c6
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+api:
+  encryption:
+    key: !secret tourelle_laser_api_key
+  actions:
+    # Action Home Assistant : esphome.tourelle_laser_demarrer_jeu
+    - action: demarrer_jeu
+      variables:
+        mouvement: string
+        intensite: int
+        duree_min: int
+      then:
+        - select.set:
+            id: pattern
+            option: !lambda "return mouvement;"
+        - number.set:
+            id: play_intensity
+            value: !lambda "return intensite;"
+        - number.set:
+            id: play_duration
+            value: !lambda "return duree_min;"
+        - script.execute: start_play
+    - action: arreter_jeu
+      then:
+        - script.execute: stop_play
+    - action: viser
+      variables:
+        pan: float
+        tilt: float
+      then:
+        - lambda: |-
+            if (id(play_active) || id(trace_active)) id(stop_play).execute();
+            id(man_pan) = pan;
+            id(man_tilt) = tilt;
+            id(manual_pan).publish_state(pan);
+            id(manual_tilt).publish_state(tilt);
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Tourelle-Laser"
+
+captive_portal:
+
+globals:
+  - id: cur_pan
+    type: float
+    initial_value: "0.0"
+  - id: cur_tilt
+    type: float
+    initial_value: "-90.0"
+  - id: man_pan
+    type: float
+    initial_value: "0.0"
+  - id: man_tilt
+    type: float
+    initial_value: "-90.0"
+  - id: last_pan_level
+    type: float
+    initial_value: "-9.0"
+  - id: last_tilt_level
+    type: float
+    initial_value: "-9.0"
+  - id: play_active
+    type: bool
+    initial_value: "false"
+  - id: calib_active
+    type: bool
+    initial_value: "false"
+  - id: trace_active
+    type: bool
+    initial_value: "false"
+  - id: trace_idx
+    type: int
+    initial_value: "0"
+  - id: play_start_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: laser_on_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: laser_level
+    type: float
+    initial_value: "0.0"
+  - id: laser_gate
+    type: bool
+    initial_value: "true"
+  - id: phase
+    type: float
+    initial_value: "0.0"
+  - id: tgt_u
+    type: float
+    initial_value: "0.5"
+  - id: tgt_v
+    type: float
+    initial_value: "0.5"
+  - id: wp_speed
+    type: float
+    initial_value: "120.0"
+  - id: wp_waiting
+    type: bool
+    initial_value: "false"
+  - id: wp_hold_until
+    type: uint32_t
+    initial_value: "0"
+  - id: mix_pattern
+    type: int
+    initial_value: "1"
+  - id: mix_until_ms
+    type: uint32_t
+    initial_value: "0"
+  # Zone de jeu : jusqu'à 8 sommets (pan, tilt), conservés en mémoire flash
+  - id: zone_pts
+    type: std::array<float, 16>
+    restore_value: true
+  - id: zone_n
+    type: int
+    restore_value: true
+    initial_value: "0"
+  # Zones interdites : 4 rectangles x (panA, tiltA, panB, tiltB)
+  - id: forb_pts
+    type: std::array<float, 16>
+    restore_value: true
+  # Bits 0-3 : coin A appris, bits 4-7 : coin B appris
+  - id: forb_mask
+    type: int
+    restore_value: true
+    initial_value: "0"
+
+output:
+  # Les deux servos en premier : ils partagent le même timer LEDC (50 Hz)
+  - platform: ledc
+    id: out_pan
+    pin: ${pin_pan}
+    frequency: 50Hz
+  - platform: ledc
+    id: out_tilt
+    pin: ${pin_tilt}
+    frequency: 50Hz
+  - platform: ledc
+    id: out_laser_raw
+    # Laser branché directement sur la broche (rouge = GPIO, bleu = GND) :
+    # on demande à la broche son courant maximal
+    pin:
+      number: ${pin_laser}
+      drive_strength: 40mA
+    frequency: 2000Hz
+  # Sortie "porte" : la lumière Laser passe par ici, le moteur de mouvement
+  # peut couper le faisceau (zones) sans toucher à l'état vu par Home Assistant
+  - platform: template
+    id: out_laser
+    type: float
+    write_action:
+      - lambda: |-
+          id(laser_level) = state;
+          id(out_laser_raw).set_level(id(laser_gate) ? state : 0.0f);
+
+servo:
+  - id: servo_pan
+    output: out_pan
+    min_level: ${servo_min}
+    idle_level: ${servo_idle}
+    max_level: ${servo_max}
+    transition_length: 0s
+    # Coupe le signal quand la tête ne bouge plus : plus de grésillement au repos
+    auto_detach_time: 600ms
+  - id: servo_tilt
+    output: out_tilt
+    min_level: ${servo_min}
+    idle_level: ${servo_idle}
+    max_level: ${servo_max}
+    transition_length: 0s
+    auto_detach_time: 600ms
+
+light:
+  - platform: monochromatic
+    id: laser
+    name: "Laser"
+    icon: mdi:laser-pointer
+    output: out_laser
+    gamma_correct: 1.0
+    default_transition_length: 0s
+    restore_mode: ALWAYS_OFF
+    on_turn_on:
+      - lambda: id(laser_on_ms) = millis();
+
+select:
+  - platform: template
+    id: pattern
+    name: "Mouvement"
+    icon: mdi:vector-polyline
+    optimistic: true
+    restore_value: true
+    initial_option: "Mix"
+    options:
+      - "Mix"
+      - "Aléatoire"
+      - "Proie"
+      - "Balayage"
+      - "Cercle"
+      - "Huit"
+      - "Zigzag"
+  - platform: template
+    id: forb_sel
+    name: "Zone interdite à régler"
+    icon: mdi:cancel
+    entity_category: config
+    optimistic: true
+    initial_option: "1"
+    options:
+      - "1"
+      - "2"
+      - "3"
+      - "4"
+
+number:
+  # ---- Réglages d'une session de jeu ----
+  - platform: template
+    id: play_intensity
+    name: "Intensité"
+    icon: mdi:speedometer
+    unit_of_measurement: "%"
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 50
+    optimistic: true
+    restore_value: true
+    mode: slider
+  - platform: template
+    id: play_duration
+    name: "Durée de jeu"
+    icon: mdi:timer-outline
+    unit_of_measurement: "min"
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+    mode: slider
+
+  # ---- Pilotage manuel ----
+  - platform: template
+    id: manual_pan
+    name: "Pan manuel"
+    icon: mdi:arrow-left-right
+    unit_of_measurement: "°"
+    min_value: ${mech_pan_min}
+    max_value: ${mech_pan_max}
+    step: 1
+    initial_value: ${park_pan}
+    mode: slider
+    set_action:
+      - lambda: |-
+          if (id(play_active) || id(trace_active)) id(stop_play).execute();
+          id(man_pan) = x;
+          id(manual_pan).publish_state(x);
+  - platform: template
+    id: manual_tilt
+    name: "Tilt manuel"
+    icon: mdi:arrow-up-down
+    unit_of_measurement: "°"
+    min_value: ${mech_tilt_min}
+    max_value: ${mech_tilt_max}
+    step: 1
+    initial_value: ${park_tilt}
+    mode: slider
+    set_action:
+      - lambda: |-
+          if (id(play_active) || id(trace_active)) id(stop_play).execute();
+          id(man_tilt) = x;
+          id(manual_tilt).publish_state(x);
+
+  # ---- Zone de jeu rectangulaire (utilisée tant qu'aucun polygone n'est appris) ----
+  - platform: template
+    id: zone_pan_min
+    name: "Zone pan gauche"
+    entity_category: config
+    unit_of_measurement: "°"
+    min_value: ${mech_pan_min}
+    max_value: ${mech_pan_max}
+    step: 1
+    initial_value: -60
+    optimistic: true
+    restore_value: true
+    mode: box
+  - platform: template
+    id: zone_pan_max
+    name: "Zone pan droite"
+    entity_category: config
+    unit_of_measurement: "°"
+    min_value: ${mech_pan_min}
+    max_value: ${mech_pan_max}
+    step: 1
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+    mode: box
+  - platform: template
+    id: zone_tilt_min
+    name: "Zone tilt bas"
+    entity_category: config
+    unit_of_measurement: "°"
+    min_value: ${mech_tilt_min}
+    max_value: ${mech_tilt_max}
+    step: 1
+    initial_value: -85
+    optimistic: true
+    restore_value: true
+    mode: box
+  - platform: template
+    id: zone_tilt_max
+    name: "Zone tilt haut"
+    entity_category: config
+    unit_of_measurement: "°"
+    min_value: ${mech_tilt_min}
+    max_value: ${mech_tilt_max}
+    step: 1
+    initial_value: -30
+    optimistic: true
+    restore_value: true
+    mode: box
+
+  # ---- Sécurité ----
+  - platform: template
+    id: laser_timeout
+    name: "Extinction auto du laser"
+    icon: mdi:timer-off-outline
+    entity_category: config
+    unit_of_measurement: "min"
+    min_value: 0
+    max_value: 30
+    step: 1
+    initial_value: 3
+    optimistic: true
+    restore_value: true
+    mode: box
+
+  # ---- Calibration des servos ----
+  - platform: template
+    id: trim_pan
+    name: "Calibration décalage pan"
+    entity_category: config
+    unit_of_measurement: "°"
+    min_value: -25
+    max_value: 25
+    step: 0.5
+    initial_value: 0
+    optimistic: true
+    restore_value: true
+    mode: box
+  - platform: template
+    id: trim_tilt
+    name: "Calibration décalage tilt"
+    entity_category: config
+    unit_of_measurement: "°"
+    min_value: -25
+    max_value: 25
+    step: 0.5
+    initial_value: 0
+    optimistic: true
+    restore_value: true
+    mode: box
+  - platform: template
+    id: gain_pan
+    name: "Calibration course pan"
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 70
+    max_value: 130
+    step: 1
+    initial_value: 100
+    optimistic: true
+    restore_value: true
+    mode: box
+  - platform: template
+    id: gain_tilt
+    name: "Calibration course tilt"
+    entity_category: config
+    unit_of_measurement: "%"
+    min_value: 70
+    max_value: 130
+    step: 1
+    initial_value: 100
+    optimistic: true
+    restore_value: true
+    mode: box
+
+switch:
+  - platform: template
+    id: play_switch
+    name: "Jeu"
+    icon: mdi:cat
+    lambda: "return id(play_active);"
+    turn_on_action:
+      - script.execute: start_play
+    turn_off_action:
+      - script.execute: stop_play
+  # Servos au neutre (1,5 ms), laser éteint : pour visser les palonniers
+  - platform: template
+    id: calib_switch
+    name: "Calibration servos au neutre"
+    icon: mdi:wrench
+    entity_category: config
+    lambda: "return id(calib_active);"
+    turn_on_action:
+      - script.execute: stop_play
+      - lambda: id(calib_active) = true;
+    turn_off_action:
+      - lambda: |-
+          id(calib_active) = false;
+          id(cur_pan) = 0.0f;
+          id(cur_tilt) = ${tilt_zero};
+          id(last_pan_level) = -9.0f;
+          id(last_tilt_level) = -9.0f;
+
+button:
+  - platform: template
+    name: "Repos"
+    icon: mdi:sleep
+    on_press:
+      - script.execute: stop_play
+
+  # ---- Zone de jeu : viser un sommet en manuel, puis "ajouter" ----
+  - platform: template
+    name: "Zone de jeu ajouter la visée actuelle"
+    icon: mdi:vector-polygon
+    entity_category: config
+    on_press:
+      - lambda: |-
+          if (id(zone_n) < 8) {
+            id(zone_pts)[2 * id(zone_n)] = id(cur_pan);
+            id(zone_pts)[2 * id(zone_n) + 1] = id(cur_tilt);
+            id(zone_n) += 1;
+          } else {
+            ESP_LOGW("zone", "8 points maximum");
+          }
+      - script.execute: publish_zones
+  - platform: template
+    name: "Zone de jeu retirer le dernier point"
+    icon: mdi:undo
+    entity_category: config
+    on_press:
+      - lambda: if (id(zone_n) > 0) id(zone_n) -= 1;
+      - script.execute: publish_zones
+  - platform: template
+    name: "Zone de jeu tout effacer"
+    icon: mdi:delete-outline
+    entity_category: config
+    on_press:
+      - lambda: id(zone_n) = 0;
+      - script.execute: publish_zones
+  - platform: template
+    name: "Zone de jeu tracer le contour"
+    icon: mdi:vector-polyline
+    entity_category: config
+    on_press:
+      - script.execute: stop_play
+      - lambda: |-
+          id(calib_active) = false;
+          id(trace_idx) = 0;
+          id(trace_active) = true;
+      - light.turn_on: laser
+
+  # ---- Zones interdites : choisir le numéro, viser un coin, puis A ou B ----
+  - platform: template
+    name: "Zone interdite coin A = visée actuelle"
+    icon: mdi:arrow-top-left
+    entity_category: config
+    on_press:
+      - lambda: |-
+          auto idx = id(forb_sel).active_index();
+          int i = idx.has_value() ? (int) *idx : 0;
+          id(forb_pts)[4 * i] = id(cur_pan);
+          id(forb_pts)[4 * i + 1] = id(cur_tilt);
+          id(forb_mask) |= (1 << i);
+      - script.execute: publish_zones
+  - platform: template
+    name: "Zone interdite coin B = visée actuelle"
+    icon: mdi:arrow-bottom-right
+    entity_category: config
+    on_press:
+      - lambda: |-
+          auto idx = id(forb_sel).active_index();
+          int i = idx.has_value() ? (int) *idx : 0;
+          id(forb_pts)[4 * i + 2] = id(cur_pan);
+          id(forb_pts)[4 * i + 3] = id(cur_tilt);
+          id(forb_mask) |= (16 << i);
+      - script.execute: publish_zones
+  - platform: template
+    name: "Zone interdite effacer"
+    icon: mdi:delete-outline
+    entity_category: config
+    on_press:
+      - lambda: |-
+          auto idx = id(forb_sel).active_index();
+          int i = idx.has_value() ? (int) *idx : 0;
+          id(forb_mask) &= ~((1 << i) | (16 << i));
+      - script.execute: publish_zones
+
+  - platform: restart
+    name: "Redémarrer"
+    entity_category: diagnostic
+
+text_sensor:
+  - platform: template
+    id: zones_txt
+    name: "Zones définies"
+    icon: mdi:map-marker-path
+    entity_category: diagnostic
+    update_interval: never
+
+sensor:
+  - platform: template
+    name: "Temps de jeu restant"
+    icon: mdi:timer-sand
+    unit_of_measurement: "s"
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: |-
+      if (!id(play_active)) return 0.0f;
+      float total = id(play_duration).state * 60.0f;
+      float done = (millis() - id(play_start_ms)) / 1000.0f;
+      return total > done ? total - done : 0.0f;
+  - platform: wifi_signal
+    name: "Signal WiFi"
+    update_interval: 60s
+    entity_category: diagnostic
+
+script:
+  - id: start_play
+    mode: restart
+    then:
+      - lambda: |-
+          id(calib_active) = false;
+          id(trace_active) = false;
+          id(play_start_ms) = millis();
+          id(wp_waiting) = false;
+          id(wp_hold_until) = 0;
+          id(mix_until_ms) = 0;
+          id(play_active) = true;
+      - light.turn_on: laser
+  - id: stop_play
+    mode: restart
+    then:
+      - lambda: |-
+          id(play_active) = false;
+          id(trace_active) = false;
+      - light.turn_off: laser
+      - script.execute: park
+  - id: park
+    mode: restart
+    then:
+      - lambda: |-
+          id(man_pan) = ${park_pan};
+          id(man_tilt) = ${park_tilt};
+          id(manual_pan).publish_state(id(man_pan));
+          id(manual_tilt).publish_state(id(man_tilt));
+  - id: publish_zones
+    mode: restart
+    then:
+      - lambda: |-
+          if (id(zone_n) < 0 || id(zone_n) > 8) id(zone_n) = 0;
+          std::string s;
+          if (id(zone_n) >= 3) s = "Jeu : polygone " + to_string(id(zone_n)) + " points";
+          else if (id(zone_n) > 0) s = "Jeu : rectangle (polygone incomplet, " + to_string(id(zone_n)) + "/3 points)";
+          else s = "Jeu : rectangle";
+          s += " | Interdites :";
+          bool any = false;
+          for (int i = 0; i < 4; i++) {
+            bool a = id(forb_mask) & (1 << i), b = id(forb_mask) & (16 << i);
+            if (a && b) { s += " " + to_string(i + 1); any = true; }
+            else if (a || b) { s += " " + to_string(i + 1) + "(1 coin)"; any = true; }
+          }
+          if (!any) s += " aucune";
+          id(zones_txt).publish_state(s);
+
+interval:
+  # Moteur de mouvement : 50 consignes par seconde
+  - interval: 20ms
+    then:
+      - lambda: |-
+          const float dt = 0.02f;
+          const uint32_t now = millis();
+
+          // Porte du faisceau : ouvre/ferme la sortie laser sans changer l'état HA
+          auto set_gate = [](bool g) {
+            if (g != id(laser_gate)) {
+              id(laser_gate) = g;
+              id(out_laser_raw).set_level(g ? id(laser_level) : 0.0f);
+            }
+          };
+
+          // --- Calibration : servos au neutre, faisceau coupé, rien d'autre ---
+          if (id(calib_active)) {
+            set_gate(false);
+            if (id(last_pan_level) != 0.0f) { id(servo_pan).write(0.0f); id(last_pan_level) = 0.0f; }
+            if (id(last_tilt_level) != 0.0f) { id(servo_tilt).write(0.0f); id(last_tilt_level) = 0.0f; }
+            return;
+          }
+
+          auto clampf = [](float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); };
+          // Onde triangulaire 0..1 de période 2*pi
+          auto tri = [](float x) {
+            float f = x / 6.2831853f;
+            f -= floorf(f);
+            return f < 0.5f ? 2.0f * f : 2.0f - 2.0f * f;
+          };
+
+          // --- Zone de jeu : polygone appris, sinon rectangle des réglages ---
+          const int zn = (id(zone_n) >= 3 && id(zone_n) <= 8) ? id(zone_n) : 0;
+          float pmin, pmax, tmin, tmax;
+          if (zn) {
+            pmin = pmax = id(zone_pts)[0];
+            tmin = tmax = id(zone_pts)[1];
+            for (int i = 1; i < zn; i++) {
+              pmin = std::min(pmin, id(zone_pts)[2 * i]);
+              pmax = std::max(pmax, id(zone_pts)[2 * i]);
+              tmin = std::min(tmin, id(zone_pts)[2 * i + 1]);
+              tmax = std::max(tmax, id(zone_pts)[2 * i + 1]);
+            }
+          } else {
+            pmin = id(zone_pan_min).state; pmax = id(zone_pan_max).state;
+            tmin = id(zone_tilt_min).state; tmax = id(zone_tilt_max).state;
+            if (pmin > pmax) std::swap(pmin, pmax);
+            if (tmin > tmax) std::swap(tmin, tmax);
+          }
+          // Vrai si le laser a le droit d'éclairer ce point pendant un jeu
+          auto allowed = [&](float p, float t) {
+            if (p < pmin - 0.01f || p > pmax + 0.01f || t < tmin - 0.01f || t > tmax + 0.01f) return false;
+            if (zn) {
+              bool inside = false;
+              for (int i = 0, j = zn - 1; i < zn; j = i++) {
+                float pi = id(zone_pts)[2 * i], ti = id(zone_pts)[2 * i + 1];
+                float pj = id(zone_pts)[2 * j], tj = id(zone_pts)[2 * j + 1];
+                if (((ti > t) != (tj > t)) && (p < (pj - pi) * (t - ti) / (tj - ti) + pi)) inside = !inside;
+              }
+              if (!inside) return false;
+            }
+            for (int i = 0; i < 4; i++) {
+              if ((id(forb_mask) & (1 << i)) && (id(forb_mask) & (16 << i))) {
+                float a = id(forb_pts)[4 * i], b = id(forb_pts)[4 * i + 2];
+                float c = id(forb_pts)[4 * i + 1], d = id(forb_pts)[4 * i + 3];
+                const float m = ${forbid_margin};
+                if (p >= std::min(a, b) - m && p <= std::max(a, b) + m &&
+                    t >= std::min(c, d) - m && t <= std::max(c, d) + m) return false;
+              }
+            }
+            return true;
+          };
+
+          float tgt_pan = id(man_pan);
+          float tgt_tilt = id(man_tilt);
+          float speed = 150.0f;  // °/s en manuel
+          bool gate = true;
+
+          if (id(trace_active)) {
+            // --- Tracé du contour de la zone de jeu (2 tours), laser allumé ---
+            const int n = zn ? zn : 4;
+            const int k = id(trace_idx) % n;
+            if (zn) {
+              tgt_pan = id(zone_pts)[2 * k];
+              tgt_tilt = id(zone_pts)[2 * k + 1];
+            } else {
+              tgt_pan = (k == 0 || k == 3) ? pmin : pmax;
+              tgt_tilt = (k < 2) ? tmin : tmax;
+            }
+            speed = 60.0f;
+            float du = tgt_pan - id(cur_pan), dv = tgt_tilt - id(cur_tilt);
+            if (du * du + dv * dv < 0.5f) {
+              id(trace_idx) += 1;
+              if (id(trace_idx) > 2 * n) {
+                id(stop_play).execute();
+                return;
+              }
+            }
+          } else if (id(play_active)) {
+            // Fin de session
+            if (now - id(play_start_ms) >= (uint32_t) (id(play_duration).state * 60000.0f)) {
+              id(stop_play).execute();
+              return;
+            }
+
+            const float k = clampf(id(play_intensity).state / 100.0f, 0.1f, 1.0f);
+
+            // Mouvement choisi : 0 = Mix (change tout seul toutes les 15 à 40 s)
+            auto idx = id(pattern).active_index();
+            int pat = idx.has_value() ? (int) *idx : 0;
+            if (pat == 0) {
+              if (now >= id(mix_until_ms)) {
+                id(mix_pattern) = 1 + (int) (random_float() * 5.999f);
+                id(mix_until_ms) = now + 15000 + (uint32_t) (random_float() * 25000.0f);
+                id(wp_waiting) = false;
+                id(wp_hold_until) = 0;
+              }
+              pat = id(mix_pattern);
+            }
+
+            id(phase) += dt * (0.4f + 2.4f * k);
+            if (id(phase) > 6283.0f) id(phase) -= 6283.0f;
+            const float ph = id(phase);
+            float u = id(tgt_u), v = id(tgt_v);
+            speed = ${vmax};
+            auto to_pan = [&](float uu) { return pmin + uu * (pmax - pmin); };
+            auto to_tilt = [&](float vv) { return tmin + vv * (tmax - tmin); };
+
+            if (pat == 1 || pat == 2) {
+              // Points de passage : "Aléatoire" (1) et "Proie" (2).
+              // Chaque nouveau point est tiré dans une zone autorisée.
+              float du = to_pan(u) - id(cur_pan);
+              float dv = to_tilt(v) - id(cur_tilt);
+              bool reached = (du * du + dv * dv) < 2.0f;
+              if (reached && !id(wp_waiting)) {
+                id(wp_waiting) = true;
+                float pause;
+                if (pat == 1) pause = random_float() * 350.0f;
+                else pause = (250.0f + random_float() * 1500.0f) / (0.5f + k);
+                id(wp_hold_until) = now + (uint32_t) pause;
+              }
+              if (id(wp_waiting) && now >= id(wp_hold_until)) {
+                id(wp_waiting) = false;
+                // La proie détale (30 %) ou fait un petit bond hésitant
+                const bool dash = (pat == 1) || (random_float() < 0.3f);
+                for (int tries = 0; tries < 30; tries++) {
+                  float nu, nv;
+                  if (dash) {
+                    nu = random_float();
+                    nv = random_float();
+                  } else {
+                    nu = clampf(u + (random_float() - 0.5f) * 0.35f, 0.0f, 1.0f);
+                    nv = clampf(v + (random_float() - 0.5f) * 0.35f, 0.0f, 1.0f);
+                  }
+                  if (allowed(to_pan(nu), to_tilt(nv))) { u = nu; v = nv; break; }
+                }
+                if (pat == 1) id(wp_speed) = 40.0f + 280.0f * k;
+                else if (dash) id(wp_speed) = ${vmax};
+                else id(wp_speed) = 60.0f + 200.0f * k;
+              }
+              speed = id(wp_speed);
+            } else if (pat == 3) {
+              // Balayage gauche-droite, la hauteur dérive lentement
+              u = tri(ph * 0.6f);
+              v = 0.5f + 0.45f * sinf(ph * 0.13f);
+            } else if (pat == 4) {
+              // Cercle dont le rayon respire
+              float r = 0.28f + 0.18f * sinf(ph * 0.21f);
+              u = 0.5f + r * cosf(ph);
+              v = 0.5f + r * sinf(ph);
+            } else if (pat == 5) {
+              // Huit couché
+              u = 0.5f + 0.46f * sinf(ph);
+              v = 0.5f + 0.40f * sinf(2.0f * ph);
+            } else {
+              // Zigzag : allers-retours rapides qui montent et descendent
+              u = tri(ph * 1.1f);
+              v = tri(ph * 0.12f);
+            }
+
+            id(tgt_u) = u;
+            id(tgt_v) = v;
+            tgt_pan = to_pan(u);
+            tgt_tilt = to_tilt(v);
+          } else {
+            // Laser oublié allumé en manuel : extinction automatique
+            float to = id(laser_timeout).state;
+            if (to > 0.0f && id(laser).remote_values.is_on() &&
+                now - id(laser_on_ms) > (uint32_t) (to * 60000.0f)) {
+              id(laser).turn_off().perform();
+            }
+          }
+
+          // Jamais hors des butées mécaniques
+          tgt_pan = clampf(tgt_pan, ${mech_pan_min}, ${mech_pan_max});
+          tgt_tilt = clampf(tgt_tilt, ${mech_tilt_min}, ${mech_tilt_max});
+
+          // Déplacement en ligne droite à vitesse limitée
+          float dp = tgt_pan - id(cur_pan);
+          float dtl = tgt_tilt - id(cur_tilt);
+          float dist = sqrtf(dp * dp + dtl * dtl);
+          float step = speed * dt;
+          if (dist > step && dist > 0.0f) {
+            dp *= step / dist;
+            dtl *= step / dist;
+          }
+          id(cur_pan) += dp;
+          id(cur_tilt) += dtl;
+
+          // Pendant un jeu : faisceau coupé hors zone de jeu et en zone interdite
+          if (id(play_active)) gate = allowed(id(cur_pan), id(cur_tilt));
+          set_gate(gate);
+
+          // Angle -> niveau servo (-1..1 = -90°..+90° autour du neutre)
+          float lp = ${pan_dir} * (id(cur_pan) + id(trim_pan).state) / 90.0f * id(gain_pan).state / 100.0f;
+          float lt = ${tilt_dir} * (id(cur_tilt) - (${tilt_zero}) + id(trim_tilt).state) / 90.0f * id(gain_tilt).state / 100.0f;
+          lp = clampf(lp, -1.0f, 1.0f);
+          lt = clampf(lt, -1.0f, 1.0f);
+          if (fabsf(lp - id(last_pan_level)) > 0.0005f) {
+            id(servo_pan).write(lp);
+            id(last_pan_level) = lp;
+          }
+          if (fabsf(lt - id(last_tilt_level)) > 0.0005f) {
+            id(servo_tilt).write(lt);
+            id(last_tilt_level) = lt;
+          }

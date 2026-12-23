@@ -1,0 +1,140 @@
+#include "config.h"
+#include <LittleFS.h>
+
+Config cfg;
+
+static float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
+static int clampi(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+String sanitizeHost(const char *in) {
+  String out;
+  for (const char *p = in; *p && out.length() < 32; p++) {
+    char c = *p;
+    if (c >= 'A' && c <= 'Z') c = c - 'A' + 'a';
+    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) out += c;
+    else if ((c == '-' || c == ' ' || c == '_') && out.length() > 0 && !out.endsWith("-")) out += '-';
+  }
+  while (out.endsWith("-")) out.remove(out.length() - 1);
+  if (out.length() == 0) out = "tourelle-laser";
+  return out;
+}
+
+void configFromJson(JsonVariantConst d, bool withWifi) {
+  if (withWifi) {
+    if (d["wifiSsid"].is<const char *>()) strlcpy(cfg.wifiSsid, d["wifiSsid"], sizeof cfg.wifiSsid);
+    if (d["wifiPass"].is<const char *>()) strlcpy(cfg.wifiPass, d["wifiPass"], sizeof cfg.wifiPass);
+  }
+  if (d["host"].is<const char *>()) strlcpy(cfg.host, sanitizeHost(d["host"]).c_str(), sizeof cfg.host);
+  if (d["tz"].is<const char *>() && strlen(d["tz"]) > 0) strlcpy(cfg.tz, d["tz"], sizeof cfg.tz);
+
+  if (!d["trimPan"].isNull()) cfg.trimPan = clampf(d["trimPan"], -25, 25);
+  if (!d["trimTilt"].isNull()) cfg.trimTilt = clampf(d["trimTilt"], -25, 25);
+  if (!d["gainPan"].isNull()) cfg.gainPan = clampf(d["gainPan"], 70, 130);
+  if (!d["gainTilt"].isNull()) cfg.gainTilt = clampf(d["gainTilt"], 70, 130);
+  if (!d["invPan"].isNull()) cfg.invPan = d["invPan"];
+  if (!d["invTilt"].isNull()) cfg.invTilt = d["invTilt"];
+
+  if (d["rect"].is<JsonArrayConst>() && d["rect"].size() == 4) {
+    cfg.rect[0] = clampf(d["rect"][0], MECH_PAN_MIN, MECH_PAN_MAX);
+    cfg.rect[1] = clampf(d["rect"][1], MECH_PAN_MIN, MECH_PAN_MAX);
+    cfg.rect[2] = clampf(d["rect"][2], MECH_TILT_MIN, MECH_TILT_MAX);
+    cfg.rect[3] = clampf(d["rect"][3], MECH_TILT_MIN, MECH_TILT_MAX);
+  }
+  if (d["zone"].is<JsonArrayConst>()) {
+    JsonArrayConst a = d["zone"];
+    cfg.zoneN = clampi(a.size() / 2, 0, 8);
+    for (int i = 0; i < cfg.zoneN * 2; i++) cfg.zone[i] = a[i];
+  }
+  if (d["forb"].is<JsonArrayConst>() && d["forb"].size() == 16) {
+    for (int i = 0; i < 16; i++) cfg.forb[i] = d["forb"][i];
+  }
+  if (!d["forbMask"].isNull()) cfg.forbMask = d["forbMask"];
+
+  if (!d["pattern"].isNull()) cfg.pattern = clampi(d["pattern"], 0, N_PATTERNS - 1);
+  if (!d["intensity"].isNull()) cfg.intensity = clampi(d["intensity"], 10, 100);
+  if (!d["duration"].isNull()) cfg.duration = clampi(d["duration"], 1, 30);
+  if (!d["laserPower"].isNull()) cfg.laserPower = clampi(d["laserPower"], 5, 100);
+  if (!d["setupDone"].isNull()) cfg.setupDone = d["setupDone"];
+  if (!d["laserTimeout"].isNull()) cfg.laserTimeout = clampi(d["laserTimeout"], 0, 30);
+
+  if (d["sched"].is<JsonArrayConst>()) {
+    JsonArrayConst a = d["sched"];
+    cfg.nSched = 0;
+    for (JsonObjectConst o : a) {
+      if (cfg.nSched >= MAX_SCHED) break;
+      Schedule &s = cfg.sched[cfg.nSched++];
+      s.on = o["on"] | true;
+      s.days = (uint8_t)(o["days"] | 0x7F) & 0x7F;
+      s.hour = clampi(o["hour"] | 18, 0, 23);
+      s.minute = clampi(o["minute"] | 0, 0, 59);
+      s.pattern = clampi(o["pattern"] | PATTERN_RANDOM, PATTERN_RANDOM, N_PATTERNS - 1);
+      s.intensity = clampi(o["intensity"] | 50, 10, 100);
+      s.duration = clampi(o["duration"] | 5, 1, 30);
+      s.jitter = clampi(o["jitter"] | 0, 0, 120);
+    }
+  }
+}
+
+void configToJson(JsonDocument &d) {
+  d["wifiSsid"] = cfg.wifiSsid;
+  d["host"] = cfg.host;
+  d["tz"] = cfg.tz;
+  d["trimPan"] = cfg.trimPan;
+  d["trimTilt"] = cfg.trimTilt;
+  d["gainPan"] = cfg.gainPan;
+  d["gainTilt"] = cfg.gainTilt;
+  d["invPan"] = cfg.invPan;
+  d["invTilt"] = cfg.invTilt;
+  JsonArray r = d["rect"].to<JsonArray>();
+  for (int i = 0; i < 4; i++) r.add(cfg.rect[i]);
+  JsonArray z = d["zone"].to<JsonArray>();
+  for (int i = 0; i < cfg.zoneN * 2; i++) z.add(cfg.zone[i]);
+  JsonArray f = d["forb"].to<JsonArray>();
+  for (int i = 0; i < 16; i++) f.add(cfg.forb[i]);
+  d["forbMask"] = cfg.forbMask;
+  d["pattern"] = cfg.pattern;
+  d["intensity"] = cfg.intensity;
+  d["duration"] = cfg.duration;
+  d["laserPower"] = cfg.laserPower;
+  d["laserTimeout"] = cfg.laserTimeout;
+  d["setupDone"] = cfg.setupDone;
+  JsonArray s = d["sched"].to<JsonArray>();
+  for (int i = 0; i < cfg.nSched; i++) {
+    JsonObject o = s.add<JsonObject>();
+    const Schedule &c = cfg.sched[i];
+    o["on"] = c.on;
+    o["days"] = c.days;
+    o["hour"] = c.hour;
+    o["minute"] = c.minute;
+    o["pattern"] = c.pattern;
+    o["intensity"] = c.intensity;
+    o["duration"] = c.duration;
+    o["jitter"] = c.jitter;
+  }
+}
+
+bool configLoad() {
+  if (!LittleFS.begin(true)) return false;
+  File f = LittleFS.open("/config.json", "r");
+  if (!f) return false;
+  JsonDocument d;
+  DeserializationError e = deserializeJson(d, f);
+  f.close();
+  if (e) return false;
+  configFromJson(d, true);
+  return true;
+}
+
+bool configSave() {
+  JsonDocument d;
+  configToJson(d);
+  d["wifiPass"] = cfg.wifiPass;
+  // Écriture dans un fichier temporaire puis renommage : pas de config tronquée si coupure
+  File f = LittleFS.open("/config.tmp", "w");
+  if (!f) return false;
+  size_t n = serializeJson(d, f);
+  f.close();
+  if (n == 0) return false;
+  LittleFS.remove("/config.json");
+  return LittleFS.rename("/config.tmp", "/config.json");
+}

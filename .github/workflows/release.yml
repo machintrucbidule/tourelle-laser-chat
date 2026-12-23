@@ -1,0 +1,44 @@
+# Publie une version du firmware autonome.
+#
+# Pousser une étiquette vX.Y.Z compile le firmware avec ce numéro de version et crée une
+# "release" GitHub contenant firmware.bin et version.txt. Les tourelles vont chercher ces deux
+# fichiers sur .../releases/latest/download/ et s'installent la nouvelle version toutes seules.
+#
+#   git tag v1.0.1
+#   git push origin v1.0.1
+name: Publier le firmware autonome
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer PlatformIO
+        run: pip install platformio
+
+      - name: Compiler
+        working-directory: firmware/autonome
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          export PLATFORMIO_BUILD_FLAGS="-DFW_VERSION=\\\"${VERSION}\\\""
+          pio run
+          mkdir -p ../../dist
+          cp .pio/build/tourelle/firmware.bin ../../dist/firmware.bin
+          echo "${VERSION}" > ../../dist/version.txt
+
+      - name: Créer la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/firmware.bin dist/version.txt --title "${GITHUB_REF_NAME}" --generate-notes

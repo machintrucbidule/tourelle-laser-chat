@@ -1,0 +1,14 @@
+# PlatformIO
+.pio/
+.vscode/
+
+# ESPHome
+.esphome/
+secrets.yaml
+
+# Divers
+dist/
+*.bak
+.DS_Store
+Thumbs.db
+.claude/
