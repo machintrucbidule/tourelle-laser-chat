@@ -100,7 +100,7 @@ USB-C ── ESP32-C6 Super Mini
 ## 4. Impression
 
 Huit pièces, sans supports dans l'orientation du 3MF : socle, collerette, couvercle, fourche, tête, languette du
-conduit (anthracite), clip du laser et axe creux avec son cache-fils (terracotta). PLA, buse 0,4, couches 0,2.
+conduit (anthracite), capot du laser et axe creux avec son cache-fils (terracotta). PLA, buse 0,4, couches 0,2.
 Paroi la plus fine : 0,9 mm. L'anneau de la collerette autour du puits ne fait que 2,4 mm de large :
 fragile tant qu'elle n'est pas en place.
 
@@ -121,8 +121,10 @@ Place pour le câblage dans le socle, mesurée sur le modèle : 25,6 cm³ entre 
 
 Ajustements **non vérifiés**, à essayer sur la première impression :
 
-- laser tenu par friction dans son berceau de 6,2 mm sous le clip (un tour de ruban s'il flotte) ;
-- clip qui coulisse dans ses rainures avec 0,1 mm de jeu ;
+- laser tenu par friction dans son berceau de 6,2 mm sous le capot (un tour de ruban s'il flotte) ;
+- capot du laser qui coulisse en queue d'aronde avec 0,1 mm de jeu par côté ; seule la friction l'empêche de
+  ressortir vers l'avant ;
+- flanc gauche de la tête fendu de haut en bas au niveau de l'axe creux : tenue non vérifiée ;
 - empreintes coniques des palonniers, d'après des palonniers SG90 typiques (0,2 mm de jeu par côté,
   deux paramètres sur la fourche) : à valider par un essai d'impression de la fourche ;
 - axe creux coulissant (8,4 dans 8,7 mm) et cache-fils tenu par une nervure pincée de 0,1 mm (un point de colle s'il tient mal) ;
@@ -219,7 +221,8 @@ aucun fil à enfiler dans un trou fermé.
 5. Regroupe les fils du servo de tilt et du laser à gauche du servo de pan, glisse-les un à un par l'encoche
    de l'anneau (avant gauche) jusque dans le puits rond, puis pose la **collerette**.
 6. Couche le **laser** dans le berceau sur le dessus de la tête, lentille contre la butée avant. Pousse ses deux
-   fils au fond de la fente de gauche, puis glisse le clip terracotta par l'avant.
+   fils dans le canal qui part vers la gauche, puis dans la fente du flanc gauche, jusqu'à l'axe. Glisse ensuite le
+   capot terracotta par l'avant : il recouvre tout le dessus de la tête, laser et fils compris.
 7. Glisse le **servo de tilt** dans la tête par le côté droit et visse-le. Remonte les cinq fils dans la fente
    du flanc gauche, jusqu'au trou rond.
 8. **Fourche** retournée : pousse les cinq fils un à un par la fente du dessous de la barre, la nappe du servo sur
