@@ -48,6 +48,8 @@ qui déborde de plus que ça le coupera dans cette position.
 | 1 | ESP32-C6 Super Mini | 18 × 22,5 à 24 mm, USB-C. Clips prévus pour un PCB de 18 mm de large |
 | 2 | Micro servo 9 g, SG90 ou MG90S | Il en faut **deux** (pan + tilt), avec leurs palonniers et vis |
 | 1 | Module laser rouge 650 nm, tête cuivre ø6 × 10,5 mm, 3 V | Celui de l'annonce. Classe 3R (~5 mW), voir § 9 |
+| 3 | Inserts laiton M3 à poser à chaud, ~4,6 mm de diamètre extérieur, 4 à 5,7 mm de long | Fermeture de la tête (alésages ø4,1, paramètre 4,0 à 4,6) |
+| 3 | Vis M3 × 8 à tête cylindrique six pans creux | Fermeture de la tête, clé de 2,5 mm |
 | – | Adhésif double face au choix, **ou** 2 vis à bois à tête ronde ø3,5–4 mm | Fixation sous le socle. **Indispensable**, voir § 9 |
 | – | Fil souple 28–30 AWG (~40 cm), gaine thermo 1,5–2 mm | Rallonge des deux fils du laser à ~20 cm |
 | 1 | Chargeur USB 5 V 2 A + câble USB-C | Un port USB de box/TV est trop faible pour les servos |
@@ -90,7 +92,9 @@ USB-C ── ESP32-C6 Super Mini
            GPIO20 ── fil rouge du laser
 ```
 
-- Garde toute la longueur des câbles de servo ; rallonge les deux fils du laser à environ 20 cm.
+- Longueurs de fil, de la carte au composant (estimées d'après le trajet, mou de rotation compris, pas mesurées
+  sur un montage réel) : **servo de tilt 18 cm au moins** (garde le câble d'origine entier), **servo de pan 10 cm
+  au moins**, **laser 22 cm** (à rallonger). L'excédent se love dans la baie du socle.
 - Avant de câbler le laser en direct, mesure son courant sous 3,3 V : jusqu'à ~20 mA, c'est bon.
   Au-delà, intercale un transistor (un IRLZ44N convient : grille sur GPIO20 avec 10 kΩ vers GND,
   source au GND, drain au fil bleu, fil rouge au 3V3).
@@ -99,9 +103,13 @@ USB-C ── ESP32-C6 Super Mini
 
 ## 4. Impression
 
-Huit pièces, sans supports dans l'orientation du 3MF : socle, collerette, couvercle, fourche, tête, languette du
-conduit (anthracite), capot du laser et axe creux avec son cache-fils (terracotta). PLA, buse 0,4, couches 0,2.
-Paroi la plus fine : 0,9 mm. L'anneau de la collerette autour du puits ne fait que 2,4 mm de large :
+Neuf pièces, sans supports dans l'orientation du 3MF : socle, collerette, couvercle, fourche, coque basse de la
+tête, languette du conduit (anthracite), coque haute de la tête et axe creux avec son cache-fils (terracotta).
+PLA, buse 0,4, couches 0,2, environ 62 g. Paroi la plus fine : 0,85 mm.
+
+La tête est faite de **deux coques** séparées au niveau de l'axe du laser : tout se pose dans la coque basse,
+la coque haute se visse par-dessus (3 vis M3 dans des inserts) et pince le cylindre du laser. Longueur de laser
+acceptée : 12,5 à 14,5 mm hors fils (paramètre sur la coque haute, réglé à 13,5) ; alésage ø6,0, réglable de 5,9 à 6,4. L'anneau de la collerette autour du puits ne fait que 2,4 mm de large :
 fragile tant qu'elle n'est pas en place.
 
 Passages de fils, dimensionnés pour cinq fils de 1,5 mm au plus (8,8 mm² de fil) :
@@ -121,10 +129,12 @@ Place pour le câblage dans le socle, mesurée sur le modèle : 25,6 cm³ entre 
 
 Ajustements **non vérifiés**, à essayer sur la première impression :
 
-- laser tenu par friction dans son berceau de 6,2 mm sous le capot (un tour de ruban s'il flotte) ;
-- capot du laser qui coulisse en queue d'aronde avec 0,1 mm de jeu par côté ; seule la friction l'empêche de
-  ressortir vers l'avant ;
-- flanc gauche de la tête fendu de haut en bas au niveau de l'axe creux : tenue non vérifiée ;
+- pincement du laser entre les deux coques : dépend de l'alésage imprimé, ø6,0 à ajuster après un premier essai ;
+- taille réelle des inserts, et tenue des trois bossages à la chaleur (parois de 1,3 à 1,5 mm au plus fin) ;
+- oreilles du servo de tilt dans des rainures de 2,8 mm (0,15 mm de jeu par côté), pour des servos de 12,2 mm d'épaisseur ;
+- MG90S : ajusté d'après ses cotes publiées, il ne laisse que 2 mm à côté de lui pour les fils dans la tête (4 mm pour un SG90) ;
+- oreille avant du servo de pan tenue seulement par la tête d'une vis (recouvrement d'environ 0,5 mm) :
+  une vis à tête large tient mieux ;
 - empreintes coniques des palonniers, d'après des palonniers SG90 typiques (0,2 mm de jeu par côté,
   deux paramètres sur la fourche) : à valider par un essai d'impression de la fourche ;
 - axe creux coulissant (8,4 dans 8,7 mm) et cache-fils tenu par une nervure pincée de 0,1 mm (un point de colle s'il tient mal) ;
@@ -216,15 +226,19 @@ aucun fil à enfiler dans un trou fermé.
 2. **Essayer et mettre au neutre** : tout doit répondre depuis Home Assistant. Active
    « Calibration servos au neutre » (§ 7.1), débranche sans tourner les axes, retire les palonniers d'origine.
 3. Pose le socle à plat. Descends le **servo de pan** dans le nez, axe vers le haut, côté axe vers l'avant ;
-   son câble passe dessous puis vers la baie. Visse ses deux vis.
+   son câble, qui sort en bas de la petite face avant, descend entre les deux joues puis repart sous le servo vers
+   la baie. L'oreille arrière se visse sur son plot ; l'oreille avant repose sur les joues, et la seconde vis se
+   visse dans le bossage de droite, sa tête mordant sur l'oreille.
 4. **Clipse la carte**, USB-C vers l'arrière. Le servo de tilt et le laser pendent à l'arrière, hors du socle.
 5. Regroupe les fils du servo de tilt et du laser à gauche du servo de pan, glisse-les un à un par l'encoche
    de l'anneau (avant gauche) jusque dans le puits rond, puis pose la **collerette**.
-6. Couche le **laser** dans le berceau sur le dessus de la tête, lentille contre la butée avant. Pousse ses deux
-   fils dans le canal qui part vers la gauche, puis dans la fente du flanc gauche, jusqu'à l'axe. Glisse ensuite le
-   capot terracotta par l'avant : il recouvre tout le dessus de la tête, laser et fils compris.
-7. Glisse le **servo de tilt** dans la tête par le côté droit et visse-le. Remonte les cinq fils dans la fente
-   du flanc gauche, jusqu'au trou rond.
+6. **Tête** : pose les trois inserts M3 dans la coque basse (la grise), au fer à souder vers 220 °C, jusqu'à
+   affleurer. Couche le **servo de tilt** dedans par le dessus, axe vers la droite, oreilles dans leurs rainures
+   (pas de vis). Son câble sort à l'avant gauche : replie-le le long du flanc gauche et fais-le sortir par la
+   fente de ce flanc.
+7. Pose le cylindre du **laser** dans le demi-rond à l'avant, lentille contre le rebord. Ses deux fils partent vers
+   l'arrière, passent au-dessus du servo et sortent par la même fente. Pose la coque haute terracotta droit dessus,
+   vérifie qu'aucun fil n'est pincé, et serre les trois vis M3 × 8 sans forcer : le laser ne doit plus tourner ni reculer.
 8. **Fourche** retournée : pousse les cinq fils un à un par la fente du dessous de la barre, la nappe du servo sur
    la tranche, en gardant 2 cm de mou vers le puits. Glisse la **languette** par le bout gauche de la barre jusqu'en
    butée : elle ferme le conduit, plus aucun fil ne peut ressortir vers le socle. Pose la fourche sur la collerette,
@@ -232,8 +246,8 @@ aucun fil à enfiler dans un trou fermé.
    au centre. Desserre d'un quart de tour si ça frotte.
 9. Couche les fils dans le canal extérieur du bras gauche. Descends la **tête entre les bras**, décalée de 5 mm
    vers la gauche, puis pousse-la vers la droite : l'axe du servo entre dans le trou du bras droit.
-10. Coupe un palonnier simple à 12 mm de son centre. Tête à 45° vers le bas (**rainure du flanc gauche face à la
-    fente du haut du bras gauche**), enfile-le par l'extérieur du bras droit et visse la petite vis au centre :
+10. Coupe un palonnier simple à 12 mm de son centre. Tête à 45° vers le bas (**trait gravé sur son flanc gauche
+    pointé vers la fente du haut du bras gauche**), enfile-le par l'extérieur du bras droit et visse la petite vis au centre :
     c'est elle qui retient la tête.
 11. Pose l'**axe creux et son cache-fils** terracotta : tube vers la tête, enfilé sur les fils par sa fente,
     poussé à fond ; la bande se pince dans le canal.
