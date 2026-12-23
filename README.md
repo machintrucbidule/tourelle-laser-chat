@@ -345,11 +345,14 @@ Conventions : **pan** 0° = droit devant, négatif à gauche ; **tilt** 0° = ho
 
 1. Servos branchés mais palonniers non montés, active **Calibration servos au neutre**.
    Les deux servos vont à 1,5 ms et y restent, laser coupé.
-2. Cette position vaut **pan 0°** et **tilt −45°**. Monte la fourche et la tête sur les repères :
-   encoche à l'avant de la fourche / encoche du nez du socle,
-   trait gravé sur le flanc gauche de la tête / haut du bras gauche.
-3. Les cannelures ont un pas d'environ 15 à 17° selon le servo : choisis le cran le plus proche, le reste se rattrape au § 7.2.
-4. Désactive l'interrupteur.
+2. **Débranche l'USB sans désactiver l'interrupteur.** Un servo hors tension garde sa position tant qu'on ne tourne
+   pas son axe à la main. Si tu désactives avant de débrancher, la tête repart en position de repos (vers le bas)
+   et il faut recommencer.
+3. Hors tension, cette position vaut **pan 0°** et **tilt −45°**. Monte la fourche et la tête sur les repères :
+   fente à l'avant de la fourche / encoche du nez du socle,
+   trait gravé sur le flanc gauche de la tête / haut du bras gauche. Visse les palonniers.
+4. Les cannelures ont un pas d'environ 15 à 17° selon le servo : choisis le cran le plus proche, le reste se rattrape au § 7.2.
+5. Rebranche. Au redémarrage le mode calibration est coupé et la tête va au repos.
 
 ### 7.2 Décalage (zéro fin)
 
