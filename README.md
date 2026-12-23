@@ -133,8 +133,12 @@ Ajustements **non vérifiés**, à essayer sur la première impression :
 - taille réelle des inserts, et tenue des trois bossages à la chaleur (parois de 1,3 à 1,5 mm au plus fin) ;
 - oreilles du servo de tilt dans des rainures de 2,8 mm (0,15 mm de jeu par côté), pour des servos de 12,2 mm d'épaisseur ;
 - MG90S : ajusté d'après ses cotes publiées, il ne laisse que 2 mm à côté de lui pour les fils dans la tête (4 mm pour un SG90) ;
-- oreille avant du servo de pan tenue seulement par la tête d'une vis (recouvrement d'environ 0,5 mm) :
-  une vis à tête large tient mieux ;
+- mise en place du servo de pan avec son câble : la fenêtre de recul n'est que de 0,6 à 0,95 mm, et le câble plié
+  passe par une encoche de 5,2 × 1,15 mm dans le surplomb. Un câble plus raide ou sortant plus bas (MG90S) peut coincer ;
+- parois de 0,65 à 0,7 mm autour des deux avant-trous du servo de pan : elles peuvent fendre au vissage ;
+- lèvre du surplomb en porte-à-faux à plat sur 1,2 mm ;
+- axe creux retenu par un bourrelet à clipser (0,15 mm par côté), peut-être trop serré ou trop lâche ;
+- couvercle du socle tenu par son rebord et son poids seulement : il tombe si on retourne le socle ;
 - empreintes coniques des palonniers, d'après des palonniers SG90 typiques (0,2 mm de jeu par côté,
   deux paramètres sur la fourche) : à valider par un essai d'impression de la fourche ;
 - axe creux coulissant (8,4 dans 8,7 mm) et cache-fils tenu par une nervure pincée de 0,1 mm (un point de colle s'il tient mal) ;
@@ -253,9 +257,10 @@ aucun fil à enfiler dans un trou fermé.
 2. **Essayer et mettre au neutre** : tout doit répondre depuis Home Assistant. Active
    « Calibration servos au neutre » (§ 7.1), débranche sans tourner les axes, retire les palonniers d'origine.
 3. Pose le socle à plat. Descends le **servo de pan** dans le nez, axe vers le haut, côté axe vers l'avant ;
-   son câble, qui sort en bas de la petite face avant, descend entre les deux joues puis repart sous le servo vers
-   la baie. L'oreille arrière se visse sur son plot ; l'oreille avant repose sur les joues, et la seconde vis se
-   visse dans le bossage de droite, sa tête mordant sur l'oreille.
+   plaque d'abord son câble contre la petite face avant, d'où il sort en bas. Descends le servo en le tenant collé
+   contre le plot arrière (environ 1 mm en retrait), puis pousse-le vers l'avant jusqu'en butée : l'oreille avant
+   vient se poser sur le surplomb de la paroi du nez, le câble passe dessous. Visse les deux oreilles par leurs
+   trous, avec les vis du servo, **doucement** : les parois autour des avant-trous sont fines.
 4. **Clipse la carte**, USB-C vers l'arrière. Le servo de tilt et le laser pendent à l'arrière, hors du socle.
 5. Regroupe les fils du servo de tilt et du laser à gauche du servo de pan, glisse-les un à un par l'encoche
    de l'anneau (avant gauche) jusque dans le puits rond, puis pose la **collerette**.
