@@ -154,12 +154,32 @@ Pas besoin de domotique : la tourelle sert elle-même son interface.
 
 **Installation (une seule fois, par USB)**
 
-1. Installe [PlatformIO](https://platformio.org/install/cli).
-2. Branche la carte en USB (maintenir BOOT en branchant si elle n'est pas détectée), puis :
+1. Installe [PlatformIO Core](https://platformio.org/install/cli) avec son script d'installation.
+   **Le script n'ajoute pas `pio` au PATH** : sous Windows, l'exécutable est dans
+   `%USERPROFILE%\.platformio\penv\Scripts\pio.exe` (sous Linux et macOS : `~/.platformio/penv/bin/pio`).
+   Soit tu l'appelles par ce chemin complet, soit tu ajoutes ce dossier à ton PATH.
+2. Branche la carte avec un câble USB **qui transporte les données** (beaucoup de câbles ne font que la charge).
+3. Vérifie qu'elle est vue : un port « USB JTAG/serial debug unit » doit apparaître.
 
+   ```powershell
+   & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" device list
    ```
-   cd firmware/autonome
-   pio run -t upload
+
+   Si rien n'apparaît : débranche, maintiens le bouton **BOOT** de la carte, rebranche, relâche.
+   Les ports « Lien série sur Bluetooth » ne sont pas la carte.
+4. Compile et téléverse, depuis le dossier `firmware/autonome`. La première compilation télécharge les outils
+   et dure plusieurs minutes.
+
+   ```powershell
+   & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -t upload
+   ```
+
+   Si PlatformIO choisit le mauvais port, précise-le : ajoute `--upload-port COM5` (avec le numéro vu à l'étape 3).
+5. Si tu as dû maintenir BOOT, appuie sur **RESET** (ou débranche et rebranche) une fois le téléversement terminé.
+6. Pour voir ce que dit la carte au démarrage :
+
+   ```powershell
+   & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" device monitor
    ```
 
 **Première mise en route**
