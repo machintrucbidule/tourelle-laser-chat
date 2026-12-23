@@ -26,7 +26,7 @@ Contenu du dépôt :
 Pan-tilt classique, **entièrement au-dessus du meuble** : rien ne descend devant la dernière étagère.
 Cinq pièces imprimées, aucun petit cache.
 
-- **Socle** de 51 × 52 mm, haut de 31 mm, posé au ras du bord avant du meuble. Le servo de pan y est debout dans
+- **Socle** de 51,7 × 52 mm, haut de 31 mm, posé au ras du bord avant du meuble. Le servo de pan y est debout dans
   un **caisson** ajusté autour de son boîtier, qui encaisse le couple de rotation. La carte est juste derrière.
 - Un **nez rond** dépasse du bord de 19,5 mm, au niveau du socle. C'est lui qui permet au faisceau d'atteindre le
   sol sur les côtés.
@@ -55,7 +55,7 @@ qui déborde de plus que ça le coupera dans cette position.
 
 | Qté | Composant | Remarque |
 |---|---|---|
-| 1 | ESP32-C6 Super Mini | 18 × 22,5 à 24 mm, USB-C. Clips prévus pour un PCB de 18 mm de large |
+| 1 | ESP32-C6 Super Mini | Logement prévu pour une carte de 18,2 × 26 mm (25,5 à 26,5), USB-C centré. **Mesure la tienne** : il en existe de 22,5 à 26 mm de long |
 | 2 | Micro servo 9 g, SG90 ou MG90S | Il en faut **deux** (pan + tilt), avec leurs palonniers et vis |
 | 1 | Module laser rouge 650 nm, tête cuivre ø6 × 10,5 mm, 3 V | Celui de l'annonce. Classe 3R (~5 mW), voir § 9 |
 | 3 | Inserts laiton M3 à poser à chaud, ~4,6 mm de diamètre extérieur, 4 à 5,7 mm de long | Fermeture de la tête (alésages ø4,1, paramètre 4,0 à 4,6) |
@@ -84,7 +84,7 @@ de 470 à 1000 µF entre 5V et GND.
 | Composant | Cotes utilisées |
 |---|---|
 | SG90 / MG90S | corps 22,8 × 12,2 × 22,7 mm ; oreilles 32,3 mm de large, 2,5 d'épaisseur, à 15,9 du fond ; trous ø2 à 27,8 d'entraxe ; axe à 5,9 d'une extrémité ; ~31 mm de haut avec l'axe |
-| ESP32-C6 Super Mini | 18 × 22,5 à 24 mm selon les fabricants, ~5 mm d'épaisseur |
+| ESP32-C6 Super Mini | 18,2 mm de large au bord nu, 18,5 mm au niveau des soudures, 26 mm de long ; paramètres `board_w`, `board_l`, `relief_l` du socle |
 | Laser | cylindre laiton ø6 × 10,5 mm + petit circuit à l'arrière, 13,2 mm en tout ; la tête accepte 12,5 à 14,5 mm |
 
 ## 3. Câblage
@@ -103,17 +103,23 @@ USB-C ── ESP32-C6 Super Mini
            GPIO20 ── fil rouge du laser
 ```
 
-- **Longueurs de fil à couper**, de la pastille de la carte jusqu'au composant, mesurées sur le trajet modélisé,
-  mou de rotation et 8 mm de soudure compris :
+- **Pastilles utilisées** : les six premières du bord droit en partant du port USB (carte vue de dessus, USB en
+  haut) : 5V, GND, 3V3 (libre), GPIO20, GPIO19, GPIO18. Le socle est dégagé sur toute cette portion.
+- **Zones à garder sans soudure** : les clips s'appuient entre 20 et 25 mm du bout USB, sur les deux grands côtés
+  (pastilles GPIO14 et GPIO9 à droite, GPIO6 et GPIO7 à gauche), et un petit bloc retient le coin arrière gauche,
+  au-dessus de la pastille TX.
+- **Longueurs de fil nécessaires**, de la pastille jusqu'au composant, mou de rotation compris (estimées le long
+  des trajets modélisés, pas mesurées sur un montage) :
 
-  | Fil | Longueur |
-  |---|---|
-  | Servo de pan | 8,5 cm |
-  | Servo de tilt | 17,5 cm |
-  | Laser (les deux fils, à rallonger) | 19 cm |
+  | Fil | Par le fond du socle | Par-dessus la paroi du caisson |
+  |---|---|---|
+  | Servo de pan | 8,5 cm | – |
+  | Servo de tilt | 19 cm | 15,5 cm |
+  | Laser (les deux fils) | 20 cm | 16,5 cm |
 
-  Il n'y a pas de réserve dans le socle : pas de longueur en trop. Ces longueurs ne sont pas vérifiées sur un
-  montage réel ; dans le doute, coupe 1 cm plus long.
+  Les câbles de servo peuvent rester à leur longueur d'origine (environ 25 cm) : l'excédent replié occupe 4 à 5 cm³
+  et il y a environ 9 cm³ libres au-dessus de la carte, plus 10 cm³ de chaque côté du caisson. Garde-le hors du nez
+  rond, où le mou des fils doit bouger librement. Les fils d'origine du laser sont trop courts : à rallonger.
 - Soude les fils par le dessus de la carte, ils repartent vers l'avant.
 - Avant de câbler le laser en direct, mesure son courant sous 3,3 V : jusqu'à ~20 mA, c'est bon.
   Au-delà, intercale un transistor (un IRLZ44N convient : grille sur GPIO20 avec 10 kΩ vers GND,
@@ -138,11 +144,11 @@ l'aperçu des surplombs après tranchage et active les supports (automatiques, e
 | Tête, coque basse | Servo de tilt, laser, gorge du pivot |
 | Tête, coque haute | Ferme la tête et pince le laser (3 vis M3 dans des inserts) |
 
-Encombrement du socle, 51 × 52 × 31 mm :
+Encombrement du socle, 51,7 × 52 × 31 mm :
 
-- **Largeur 51** : la carte, deux parois de 1 mm et les deux logements d'écrous (13,5 × 15,6 mm chacun).
-- **Profondeur 52** : caisson jusqu'à 17 mm derrière le bord, 4 pour la butée de la carte et les fils, carte 23,5,
-  le reste pour reculer les écrous et la paroi arrière.
+- **Largeur 51,7** : la carte (18,2 + jeu), le dégagement des soudures, deux cloisons et les deux logements d'écrous.
+- **Profondeur 52** : caisson jusqu'à 17 mm derrière le bord, 5,5 pour la butée de la carte et les fils, carte 26,
+  le reste pour la paroi arrière.
 - **Hauteur 31** : fond 1,2, caisson 18,8 (un MG90S fait 18,5 sous ses oreilles), oreilles 2,5, haut du servo 8,3,
   0,3 sous la fourche.
 
@@ -169,7 +175,9 @@ Ajustements **non vérifiés**, à essayer sur la première impression :
 - pincement du laser entre les deux coques : alésage ø6,0, réglable de 5,9 à 6,4 ;
 - taille réelle des inserts, et tenue des trois bossages à la chaleur (parois de 1,3 à 1,5 mm au plus fin) ;
 - MG90S : ajusté d'après ses cotes publiées, pas modélisé à part ;
-- clips de la carte (PCB de 18 mm de large), présents seulement sur sa moitié avant : rien n'appuie sur l'arrière ;
+- clips de la carte à l'avant et bloc de retenue au coin arrière gauche : prévus pour une carte de 1,0 à 1,6 mm
+  d'épaisseur ; le bloc limite le soulèvement sans appuyer. Débord du connecteur USB-C supposé de 1,3 mm ;
+- position des pastilles prise sur le schéma de brochage, pas mesurée sur la carte ;
 - lest : chaque pile d'écrous est plaquée par une lame-ressort imprimée dans le socle (0,6 mm d'épaisseur),
   prévue pour des écrous de 12,7 à 13,2 mm sur plats. Sa force est estimée, pas mesurée ; le PLA se détend sous
   charge constante, donc le serrage baissera avec le temps, et un écrou soulevé par un choc pourrait cliqueter
@@ -283,7 +291,7 @@ autonome propose les mêmes, sous les mêmes noms.
 Les fils se soudent sur l'établi, puis tout le faisceau se pose d'un bloc : aucune soudure dans les pièces,
 aucun fil à enfiler, tout se pousse dans des fentes ouvertes.
 
-1. **Coupe les fils à longueur** (§ 3) et flashe l'ESP32 par USB.
+1. **Prépare les fils** (§ 3 : longueurs, pastilles, zones sans soudure) et flashe l'ESP32 par USB.
 2. **Soude tout sur la table** (§ 3), fils par le dessus de la carte.
 3. **Essaie et mets au neutre** : servos et laser doivent répondre. Active « Calibration servos au neutre » (§ 7.1),
    débranche sans tourner les axes, retire les palonniers d'origine en gardant leurs petites vis.
@@ -291,7 +299,8 @@ aucun fil à enfiler, tout se pousse dans des fentes ouvertes.
    descend par la fente de la paroi avant, sans rien plier. Visse l'oreille arrière avec une vis du servo, sans
    forcer. L'oreille avant n'a pas de vis : c'est le caisson qui tient le servo. Mène le câble par la droite du
    caisson jusqu'à la carte.
-5. **Clipse la carte** juste derrière le caisson, USB-C vers l'arrière. Les fils du servo de tilt et du laser
+5. **Pose la carte** juste derrière le caisson, USB-C vers l'arrière : engage d'abord l'arrière, incliné, sous le
+   petit bloc du coin arrière gauche, puis appuie sur l'avant jusqu'au clic des deux clips. Les fils du servo de tilt et du laser
    partent par la gauche du caisson, vers le nez rond.
 6. **Inserts** : pose les trois inserts M3 dans la coque basse de la tête (la grise), au fer vers 220 °C, jusqu'à
    affleurer.
