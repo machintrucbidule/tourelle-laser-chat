@@ -1,7 +1,7 @@
 # Tourelle laser pour chat
 
 Tourelle pan/tilt posée en haut d'un meuble (~2 m) pour faire jouer un chat avec un point laser.
-ESP32-C6 Super Mini, deux micro-servos, un module laser, huit pièces imprimées.
+ESP32-C6 Super Mini, deux micro-servos, un module laser, cinq pièces imprimées.
 
 Deux firmwares au choix, pour le même matériel :
 
@@ -24,18 +24,24 @@ Contenu du dépôt :
 ## 1. Principe
 
 Pan-tilt classique, **entièrement au-dessus du meuble** : rien ne descend devant la dernière étagère.
+Cinq pièces imprimées, aucun petit cache.
 
-- **Socle** bas (62 × 66 mm, 32 mm de haut) posé au ras du bord avant du meuble. Le servo de pan est debout dedans, axe vers le haut.
-- Un **petit nez rond** (28,6 mm de large) dépasse du bord de 19 mm, au niveau du socle. C'est lui qui permet au
-  faisceau d'atteindre le sol sur les côtés.
-- Une **fourche** pivote sur le socle (pan, ±90°). Une **tête** s'incline entre ses bras (tilt, de −90° = à la
-  verticale vers le bas, jusqu'à +30° vers le haut).
-- Le **laser est centré** sur le dessus de la tête : comportement identique à gauche et à droite.
-- Hauteur totale : environ 78 mm.
-- **Aucun fil visible** : ils sortent de la tête par l'axe creux du bras gauche, descendent dans un canal de ce bras
-  fermé par un cache terracotta, traversent la barre de la fourche dans un conduit fermé par une languette,
-  et tombent dans un puits autour du servo de pan. Chaque passage offre au moins le double de la section des fils.
-- Dessous du socle plat (à coller), plus **deux trous ø4,4** dans le fond pour le visser en option.
+- **Socle** de 46 × 48 mm, haut de 31 mm, posé au ras du bord avant du meuble. Le servo de pan y est debout dans
+  un **caisson** ajusté autour de son boîtier, qui encaisse le couple de rotation. La carte est juste derrière.
+- Un **nez rond** dépasse du bord de 19,5 mm, au niveau du socle. C'est lui qui permet au faisceau d'atteindre le
+  sol sur les côtés.
+- Une **fourche** pivote sur le socle (pan, ±90°). Une **tête** en deux coques s'incline entre ses bras (tilt, de
+  −90° = à la verticale vers le bas, jusqu'à +30° vers le haut).
+- Le **laser est centré** dans la tête : comportement identique à gauche et à droite.
+- **Fils** : ils sortent de la tête par le pivot gauche, descendent derrière la paroi du bras gauche, passent sous
+  la barre de la fourche et tombent dans un puits à côté du caisson. Ils sont retenus par des formes imprimées dans
+  la fourche (fente étroite puis gorge), sans pièce rapportée. Seule la fente reste visible, sur le flanc du bras
+  gauche et sous la barre ; rien de face.
+- Dessous du socle plat (à coller), plus **deux trous ø4,4** dans le fond pour le visser.
+
+> **La tourelle ne tient pas debout toute seule.** Avec ce socle compact, son centre de gravité est environ 2 mm
+> en avant du bord du meuble : non fixée, elle bascule vers l'avant. Elle doit être collée ou vissée avant d'être
+> lâchée. Pour qu'elle tienne sans fixation, il faudrait environ 30 mm de profondeur en plus ou 15 g de lest à l'arrière.
 
 Faisceau : il passe à la verticale (−90°) à tous les angles de pan, vérifié par tracé de rayon sur le modèle.
 Tête tournée à ±90°, le bord du faisceau passe à **3,5 mm devant la face du meuble** : un plateau ou une porte
@@ -50,10 +56,10 @@ qui déborde de plus que ça le coupera dans cette position.
 | 1 | Module laser rouge 650 nm, tête cuivre ø6 × 10,5 mm, 3 V | Celui de l'annonce. Classe 3R (~5 mW), voir § 9 |
 | 3 | Inserts laiton M3 à poser à chaud, ~4,6 mm de diamètre extérieur, 4 à 5,7 mm de long | Fermeture de la tête (alésages ø4,1, paramètre 4,0 à 4,6) |
 | 3 | Vis M3 × 8 à tête cylindrique six pans creux | Fermeture de la tête, clé de 2,5 mm |
-| – | Adhésif double face au choix, **ou** 2 vis à bois à tête ronde ø3,5–4 mm | Fixation sous le socle. **Indispensable**, voir § 9 |
-| – | Fil souple 28–30 AWG (~40 cm), gaine thermo 1,5–2 mm | Rallonge des deux fils du laser à ~20 cm |
+| – | Adhésif double face au choix, **ou** 2 vis à bois à tête ronde ø3,5–4 mm | Fixation sous le socle. **Obligatoire** : sans elle la tourelle bascule |
+| – | Fil souple 28–30 AWG (~40 cm), gaine thermo 1,5–2 mm | Rallonge des deux fils du laser à 18,5 cm |
 | 1 | Chargeur USB 5 V 2 A + câble USB-C | Un port USB de box/TV est trop faible pour les servos |
-| ~59 g | PLA anthracite + ~2 g de PLA terracotta | |
+| ~48 g | PLA anthracite, dont la coque haute de la tête en terracotta | |
 
 Volontairement absents : transistor, résistance, condensateur. Le laser est piloté directement par la broche.
 Si l'ESP redémarre pendant les mouvements rapides, et seulement dans ce cas, ajouter un condensateur
@@ -74,7 +80,7 @@ de 470 à 1000 µF entre 5V et GND.
 |---|---|
 | SG90 / MG90S | corps 22,8 × 12,2 × 22,7 mm ; oreilles 32,3 mm de large, 2,5 d'épaisseur, à 15,9 du fond ; trous ø2 à 27,8 d'entraxe ; axe à 5,9 d'une extrémité ; ~31 mm de haut avec l'axe |
 | ESP32-C6 Super Mini | 18 × 22,5 à 24 mm selon les fabricants, ~5 mm d'épaisseur |
-| Laser | cylindre laiton ø6 × 10,5 mm + petit circuit à l'arrière, berceau de 6,2 mm |
+| Laser | cylindre laiton ø6 × 10,5 mm + petit circuit à l'arrière, 13,2 mm en tout ; la tête accepte 12,5 à 14,5 mm |
 
 ## 3. Câblage
 
@@ -92,9 +98,18 @@ USB-C ── ESP32-C6 Super Mini
            GPIO20 ── fil rouge du laser
 ```
 
-- Longueurs de fil, de la carte au composant (estimées d'après le trajet, mou de rotation compris, pas mesurées
-  sur un montage réel) : **servo de tilt 18 cm au moins** (garde le câble d'origine entier), **servo de pan 10 cm
-  au moins**, **laser 22 cm** (à rallonger). L'excédent se love dans la baie du socle.
+- **Longueurs de fil à couper**, de la pastille de la carte jusqu'au composant, mesurées sur le trajet modélisé,
+  mou de rotation et 8 mm de soudure compris :
+
+  | Fil | Longueur |
+  |---|---|
+  | Servo de pan | 8 cm |
+  | Servo de tilt | 17 cm |
+  | Laser (les deux fils, à rallonger) | 18,5 cm |
+
+  Il n'y a pas de réserve dans le socle : pas de longueur en trop. Ces longueurs ne sont pas vérifiées sur un
+  montage réel ; dans le doute, coupe 1 cm plus long.
+- Soude les fils par le dessus de la carte, ils repartent vers l'avant.
 - Avant de câbler le laser en direct, mesure son courant sous 3,3 V : jusqu'à ~20 mA, c'est bon.
   Au-delà, intercale un transistor (un IRLZ44N convient : grille sur GPIO20 avec 10 kΩ vers GND,
   source au GND, drain au fil bleu, fil rouge au 3V3).
@@ -103,50 +118,48 @@ USB-C ── ESP32-C6 Super Mini
 
 ## 4. Impression
 
-Neuf pièces, sans supports dans l'orientation du 3MF : socle, collerette, couvercle, fourche, coque basse de la
-tête, languette du conduit (anthracite), coque haute de la tête et axe creux avec son cache-fils (terracotta).
-PLA, buse 0,4, couches 0,2, environ 62 g. Paroi la plus fine : 0,85 mm.
+Cinq pièces, sans supports dans l'orientation du 3MF. PLA, buse 0,4, couches 0,2, environ 48 g.
 
-La tête est faite de **deux coques** séparées au niveau de l'axe du laser : tout se pose dans la coque basse,
-la coque haute se visse par-dessus (3 vis M3 dans des inserts) et pince le cylindre du laser. Longueur de laser
-acceptée : 12,5 à 14,5 mm hors fils (paramètre sur la coque haute, réglé à 13,5) ; alésage ø6,0, réglable de 5,9 à 6,4. L'anneau de la collerette autour du puits ne fait que 2,4 mm de large :
-fragile tant qu'elle n'est pas en place.
+| Pièce | Rôle |
+|---|---|
+| Socle | Caisson du servo de pan, carte, puits des fils, rebords du couvercle |
+| Couvercle coulissant | Ferme tout le dessus du socle ; se glisse par l'arrière |
+| Fourche | Barre, deux bras, fente et gorge pour les fils, cône du pivot gauche |
+| Tête, coque basse | Servo de tilt, laser, gorge du pivot |
+| Tête, coque haute | Ferme la tête et pince le laser (3 vis M3 dans des inserts) |
 
-Passages de fils, dimensionnés pour cinq fils de 1,5 mm au plus (8,8 mm² de fil) :
+Encombrement du socle, 46 × 48 × 31 mm :
+
+- **Largeur 46** : carte 18, deux clips 4,5, deux bossages de vis 18,8, deux parois 3,6, environ 1 de jeu.
+- **Profondeur 48** : caisson jusqu'à 17 mm derrière le bord, 4 pour la butée de la carte et les fils, carte 23,5,
+  2 de jeu et de paroi arrière.
+- **Hauteur 31** : fond 1,2, caisson 18,8 (un MG90S fait 18,5 sous ses oreilles), oreilles 2,5, haut du servo 8,3,
+  0,3 sous la fourche.
+
+Passages de fils, pour cinq fils de 1,5 mm au plus (8,8 mm² de fil) :
 
 | Passage | Section | Remplissage |
 |---|---|---|
-| Fente sur le dessus de la tête (2 fils du laser) | 3,0 × 4,15 mm | 28 % |
-| Derrière le servo de tilt, dans la tête | 4,15 × 12,9 mm | 17 % |
-| Axe creux | ø5,6 mm | 36 % |
-| Fente de l'axe vers le bras | 4,8 × 3,8 mm | 48 % |
-| Canal du bras gauche, sous le cache | 5,0 × 3,8 mm | 47 % |
-| Conduit dans la barre de la fourche | 5,0 × 4,0 mm | 44 % |
-| Descente dans le puits | ø5,2 mm | 42 % |
-
-Place pour le câblage dans le socle, mesurée sur le modèle : 25,6 cm³ entre le servo de pan et la carte,
-21 cm³ de part et d'autre de la carte, pour environ 5 cm³ de câbles lovés et de connecteurs.
+| Trou à travers le flanc de la tête et le cône | ø6 mm | 31 % |
+| Bras gauche, fente puis gorge | 1,6 × 4,9 + 4,3 × 3,7 mm | 37 % |
+| Gorge sous la barre | 4,3 × 4,4 mm | 47 % |
+| Descente dans le puits | 4,8 × 4,9 mm | 37 % |
+| À côté du caisson | 4,8 × 18,8 mm au moins | moins de 10 % |
 
 Ajustements **non vérifiés**, à essayer sur la première impression :
 
-- pincement du laser entre les deux coques : dépend de l'alésage imprimé, ø6,0 à ajuster après un premier essai ;
+- **mou des fils dans le puits** pendant le pan de ±90° : calculé, pas simulé. C'est le premier point à essayer ;
+- pousser cinq fils par une fente de 1,6 mm et par-dessus l'arête sous la barre est minutieux ; un fil de moins
+  d'environ 1 mm pourrait en ressortir ;
+- servo de pan tenu vers le bas par une seule vis (oreille arrière) : tirer la tête vers le haut soulève son avant,
+  et le jeu du caisson (0,2 mm par côté, réglable) peut le laisser vibrer ;
+- cône du pivot gauche et sa gorge (0,2 mm de jeu) ;
+- couvercle coulissant (0,2 mm de jeu), sans cran de retenue ;
+- moyeu du palonnier supposé de ø7 mm ; empreintes des palonniers d'après des palonniers SG90 typiques ;
+- pincement du laser entre les deux coques : alésage ø6,0, réglable de 5,9 à 6,4 ;
 - taille réelle des inserts, et tenue des trois bossages à la chaleur (parois de 1,3 à 1,5 mm au plus fin) ;
-- oreilles du servo de tilt dans des rainures de 2,8 mm (0,15 mm de jeu par côté), pour des servos de 12,2 mm d'épaisseur ;
-- MG90S : ajusté d'après ses cotes publiées, il ne laisse que 2 mm à côté de lui pour les fils dans la tête (4 mm pour un SG90) ;
-- mise en place du servo de pan avec son câble : la fenêtre de recul n'est que de 0,6 à 0,95 mm, et le câble plié
-  passe par une encoche de 5,2 × 1,15 mm dans le surplomb. Un câble plus raide ou sortant plus bas (MG90S) peut coincer ;
-- parois de 0,65 à 0,7 mm autour des deux avant-trous du servo de pan : elles peuvent fendre au vissage ;
-- lèvre du surplomb en porte-à-faux à plat sur 1,2 mm ;
-- axe creux retenu par un bourrelet à clipser (0,15 mm par côté), peut-être trop serré ou trop lâche ;
-- couvercle du socle tenu par son rebord et son poids seulement : il tombe si on retourne le socle ;
-- empreintes coniques des palonniers, d'après des palonniers SG90 typiques (0,2 mm de jeu par côté,
-  deux paramètres sur la fourche) : à valider par un essai d'impression de la fourche ;
-- axe creux coulissant (8,4 dans 8,7 mm) et cache-fils tenu par une nervure pincée de 0,1 mm (un point de colle s'il tient mal) ;
-- languette du conduit coulissante (0,15 mm de jeu par côté) ;
-- fils supposés de 1,5 mm au plus ; pour du fil plus gros, paramètres `duct_w` et `duct_y` de la fourche ;
-- **mou des fils dans le puits** (15 à 20 mm) pendant le pan de ±90° : calculé, pas simulé. C'est le premier point à essayer ;
-- clips de la carte (PCB de 18 mm de large) ;
-- collerette tenue seulement par son rebord et la fourche au-dessus.
+- MG90S : ajusté d'après ses cotes publiées, pas modélisé à part ;
+- clips de la carte (PCB de 18 mm de large).
 
 ## 5. Firmware
 
@@ -250,43 +263,43 @@ autonome propose les mêmes, sous les mêmes noms.
 
 ## 6. Montage
 
-Les étapes animées sont dans l'onglet **Build it** du modèle. Aucune soudure une fois dans les pièces,
-aucun fil à enfiler dans un trou fermé.
+Les fils se soudent sur l'établi, puis tout le faisceau se pose d'un bloc : aucune soudure dans les pièces,
+aucun fil à enfiler, tout se pousse dans des fentes ouvertes.
 
-1. **Tout souder sur la table** (§ 3), après avoir flashé l'ESP32 par USB.
-2. **Essayer et mettre au neutre** : tout doit répondre depuis Home Assistant. Active
-   « Calibration servos au neutre » (§ 7.1), débranche sans tourner les axes, retire les palonniers d'origine.
-3. Pose le socle à plat. Descends le **servo de pan** dans le nez, axe vers le haut, côté axe vers l'avant ;
-   plaque d'abord son câble contre la petite face avant, d'où il sort en bas. Descends le servo en le tenant collé
-   contre le plot arrière (environ 1 mm en retrait), puis pousse-le vers l'avant jusqu'en butée : l'oreille avant
-   vient se poser sur le surplomb de la paroi du nez, le câble passe dessous. Visse les deux oreilles par leurs
-   trous, avec les vis du servo, **doucement** : les parois autour des avant-trous sont fines.
-4. **Clipse la carte**, USB-C vers l'arrière. Le servo de tilt et le laser pendent à l'arrière, hors du socle.
-5. Regroupe les fils du servo de tilt et du laser à gauche du servo de pan, glisse-les un à un par l'encoche
-   de l'anneau (avant gauche) jusque dans le puits rond, puis pose la **collerette**.
-6. **Tête** : pose les trois inserts M3 dans la coque basse (la grise), au fer à souder vers 220 °C, jusqu'à
-   affleurer. Couche le **servo de tilt** dedans par le dessus, axe vers la droite, oreilles dans leurs rainures
-   (pas de vis). Son câble sort à l'avant gauche : replie-le le long du flanc gauche et fais-le sortir par la
-   fente de ce flanc.
-7. Pose le cylindre du **laser** dans le demi-rond à l'avant, lentille contre le rebord. Ses deux fils partent vers
-   l'arrière, passent au-dessus du servo et sortent par la même fente. Pose la coque haute terracotta droit dessus,
-   vérifie qu'aucun fil n'est pincé, et serre les trois vis M3 × 8 sans forcer : le laser ne doit plus tourner ni reculer.
-8. **Fourche** retournée : pousse les cinq fils un à un par la fente du dessous de la barre, la nappe du servo sur
-   la tranche, en gardant 2 cm de mou vers le puits. Glisse la **languette** par le bout gauche de la barre jusqu'en
-   butée : elle ferme le conduit, plus aucun fil ne peut ressortir vers le socle. Pose la fourche sur la collerette,
-   **encoche du plateau rond au-dessus de celle de la collerette**. Palonnier double dans son empreinte, petite vis
-   au centre. Desserre d'un quart de tour si ça frotte.
-9. Couche les fils dans le canal extérieur du bras gauche. Descends la **tête entre les bras**, décalée de 5 mm
-   vers la gauche, puis pousse-la vers la droite : l'axe du servo entre dans le trou du bras droit.
-10. Coupe un palonnier simple à 12 mm de son centre. Tête à 45° vers le bas (**trait gravé sur son flanc gauche
-    pointé vers la fente du haut du bras gauche**), enfile-le par l'extérieur du bras droit et visse la petite vis au centre :
-    c'est elle qui retient la tête.
-11. Pose l'**axe creux et son cache-fils** terracotta : tube vers la tête, enfilé sur les fils par sa fente,
-    poussé à fond ; la bande se pince dans le canal.
-12. Tourne la fourche à la main de 90° de chaque côté et incline la tête de haut en bas : rien ne doit se tendre.
-    Love l'excédent dans la baie, à l'écart des deux trous de vis, et pose le couvercle.
-13. Sur le meuble : bord avant du socle au ras du chant, seul le nez rond dépasse. Colle sous le socle,
-    ou visse par les deux trous du fond (couvercle ôté, sans forcer).
+1. **Coupe les fils à longueur** (§ 3) et flashe l'ESP32 par USB.
+2. **Soude tout sur la table** (§ 3), fils par le dessus de la carte.
+3. **Essaie et mets au neutre** : servos et laser doivent répondre. Active « Calibration servos au neutre » (§ 7.1),
+   débranche sans tourner les axes, retire les palonniers d'origine en gardant leurs petites vis.
+4. **Servo de pan** : axe vers le haut, côté axe vers l'avant, il descend tout droit dans son caisson ; son câble
+   descend par la fente de la paroi avant, sans rien plier. Visse l'oreille arrière avec une vis du servo, sans
+   forcer. L'oreille avant n'a pas de vis : c'est le caisson qui tient le servo. Mène le câble par la droite du
+   caisson jusqu'à la carte.
+5. **Clipse la carte** juste derrière le caisson, USB-C vers l'arrière. Les fils du servo de tilt et du laser
+   partent par la gauche du caisson, vers le nez rond.
+6. **Inserts** : pose les trois inserts M3 dans la coque basse de la tête (la grise), au fer vers 220 °C, jusqu'à
+   affleurer.
+7. **Servo de tilt** : pose-le par le dessus dans la coque basse, axe vers la droite, oreilles dans leurs rainures
+   (pas de vis). Replie son câble le long du flanc gauche et fais-le sortir par la fente de ce flanc.
+8. **Laser** : cylindre dans le demi-rond à l'avant, lentille contre le rebord. Ses fils partent vers l'arrière,
+   passent au-dessus du servo et sortent par la même fente.
+9. **Ferme la tête** : coque haute posée droit dessus, aucun fil pincé, trois vis M3 × 8 serrées sans forcer.
+   Le laser ne doit plus tourner ni reculer.
+10. **Fils sous la fourche** : fourche retournée, pousse les cinq fils un à un dans la fente sous la barre, puis vers
+    l'arrière par-dessus la petite arête (la nappe du servo sur la tranche). Garde 2 cm de mou côté socle et laisse
+    dépasser environ 6 cm côté tête.
+11. **Fourche sur le socle** : les fils descendent dans le nez rond, à gauche du servo. Pose la fourche, son encoche
+    avant au-dessus de celle du nez, palonnier double dans son empreinte, petite vis au centre. Desserre d'un quart
+    de tour si elle frotte. À faire **avant** de monter la tête : la vis n'est plus accessible ensuite.
+12. **Tête dans la fourche** : pousse les fils un à un dans la fente du flanc du bras gauche, de bas en haut. Tiens la
+    tête penchée à 45° vers le bas et descends-la tout droit : à gauche sa gorge coiffe le cône du bras, à droite
+    l'axe du servo descend dans la fente.
+13. **Palonnier de tilt** : coupe un palonnier simple à 12 mm de son centre. Tête à 45° vers le bas (trait gravé sur
+    son flanc gauche pointé vers le haut du bras gauche), enfile-le par l'extérieur du bras droit et visse la petite
+    vis au centre : c'est elle qui empêche la tête de ressortir.
+14. **Vérifie et ferme** : tourne la fourche de 90° de chaque côté et incline la tête de haut en bas, rien ne doit se
+    tendre ni frotter. Glisse le couvercle par l'arrière jusqu'en butée.
+15. **Sur le meuble** : bord avant du socle au ras du chant, seul le nez rond dépasse. Colle sous le socle, ou visse
+    par les deux trous du fond, couvercle tiré vers l'arrière. **Ne la lâche pas avant qu'elle soit fixée.**
 
 ## 7. Calibration et réglages (dans Home Assistant)
 
@@ -297,8 +310,8 @@ Conventions : **pan** 0° = droit devant, négatif à gauche ; **tilt** 0° = ho
 1. Servos branchés mais palonniers non montés, active **Calibration servos au neutre**.
    Les deux servos vont à 1,5 ms et y restent, laser coupé.
 2. Cette position vaut **pan 0°** et **tilt −45°**. Monte la fourche et la tête sur les repères :
-   encoche à l'avant du plateau rond de la fourche / encoche de la collerette,
-   rainure du flanc gauche de la tête / fente du haut du bras gauche.
+   encoche à l'avant de la fourche / encoche du nez du socle,
+   trait gravé sur le flanc gauche de la tête / haut du bras gauche.
 3. Les cannelures ont un pas d'environ 15 à 17° selon le servo : choisis le cran le plus proche, le reste se rattrape au § 7.2.
 4. Désactive l'interrupteur.
 
@@ -377,8 +390,8 @@ Aussi `esphome.tourelle_laser_arreter_jeu` et `esphome.tourelle_laser_viser` (`p
   réglages qui sont censés le faire. Garde **Zone tilt haut** sous l'horizontale, exclue les zones où
   des yeux peuvent se trouver (canapé, lit, surfaces réfléchissantes : miroir, vitre, écran, carrelage brillant),
   et ne regarde jamais dans le faisceau. La luminosité se baisse depuis la lumière « Laser ».
-- **Chute** : la tourelle tient debout sans lest (marge estimée d'environ 3, non vérifiée en vrai), mais une
-  pression d'environ 25 g sur la tête suffit à la faire basculer. Il faut donc la coller ou la visser sur le meuble. Un chat qui grimpe sur le meuble peut quand même la pousser.
+- **Chute** : non fixée, la tourelle bascule vers l'avant et tombe du meuble. Elle doit être collée ou vissée
+  avant d'être lâchée. Un chat qui grimpe sur le meuble peut quand même la pousser ou l'arracher.
 - **Chat** : finis les sessions sur quelque chose d'attrapable (jouet, friandise), un point insaisissable frustre.
   Une automatisation peut déclencher le distributeur de friandises quand l'interrupteur « Jeu » repasse à off.
 
