@@ -33,10 +33,10 @@ Cinq pièces imprimées, aucun petit cache.
 - Une **fourche** pivote sur le socle (pan, ±90°). Une **tête** en deux coques s'incline entre ses bras (tilt, de
   −90° = à la verticale vers le bas, jusqu'à +30° vers le haut).
 - Le **laser est centré** dans la tête : comportement identique à gauche et à droite.
-- **Fils** : ils sortent de la tête par le pivot gauche, descendent derrière la paroi du bras gauche, passent sous
-  la barre de la fourche et tombent dans un puits à côté du caisson. Ils sont retenus par des formes imprimées dans
-  la fourche (fente étroite puis gorge), sans pièce rapportée. Seule la fente reste visible, sur le flanc du bras
-  gauche et sous la barre ; rien de face.
+- **Fils** : ils sortent de la tête par le pivot gauche, descendent dans une rainure ouverte sur le flanc du bras
+  gauche, passent dans une rainure ouverte sur le dessus de la barre de la fourche, où ils reposent par leur poids
+  sous deux languettes, et tombent dans un puits à côté du caisson. Rien ne pend sous la barre. Ils se voient de
+  dessus, de l'arrière et sur le flanc gauche ; de face, seule une fente de 1,6 mm.
 - Dessous du socle plat (à coller), plus **deux trous ø4,4** dans le fond pour le visser.
 
 - **Lest** : six écrous M8 standard (4,4 g pièce, 26 g en tout), trois empilés dans chaque coin arrière du socle,
@@ -56,7 +56,7 @@ qui déborde de plus que ça le coupera dans cette position.
 | Qté | Composant | Remarque |
 |---|---|---|
 | 1 | ESP32-C6 Super Mini | Logement prévu pour une carte de 18,2 × 26 mm (25,5 à 26,5), USB-C centré. **Mesure la tienne** : il en existe de 22,5 à 26 mm de long |
-| 2 | Micro servo 9 g, SG90 ou MG90S | Il en faut **deux** (pan + tilt), avec leurs palonniers et vis |
+| 2 | Micro servo 9 g, SG90 ou MG90S | Il en faut **deux** (pan + tilt), avec leurs vis et **un palonnier à un bras chacun** |
 | 1 | Module laser rouge 650 nm, tête cuivre ø6 × 10,5 mm, 3 V | Celui de l'annonce. Classe 3R (~5 mW), voir § 9 |
 | 3 | Inserts laiton M3 à poser à chaud, ~4,6 mm de diamètre extérieur, 4 à 5,7 mm de long | Fermeture de la tête (alésages ø4,1, paramètre 4,0 à 4,6) |
 | 3 | Vis M3 × 8 à tête cylindrique six pans creux | Fermeture de la tête, clé de 2,5 mm |
@@ -114,8 +114,8 @@ USB-C ── ESP32-C6 Super Mini
   | Fil | Par le fond du socle | Par-dessus la paroi du caisson |
   |---|---|---|
   | Servo de pan | 8,5 cm | – |
-  | Servo de tilt | 19 cm | 15,5 cm |
-  | Laser (les deux fils) | 20 cm | 16,5 cm |
+  | Servo de tilt | 21 cm | 17,5 cm |
+  | Laser (les deux fils) | 22 cm | 18,5 cm |
 
   Les câbles de servo peuvent rester à leur longueur d'origine (environ 25 cm) : l'excédent replié occupe 4 à 5 cm³
   et il y a environ 9 cm³ libres au-dessus de la carte, plus 10 cm³ de chaque côté du caisson. Garde-le hors du nez
@@ -140,7 +140,7 @@ l'aperçu des surplombs après tranchage et active les supports (automatiques, e
 |---|---|
 | Socle | Caisson du servo de pan, carte, puits des fils, logements du lest, rebords du couvercle |
 | Couvercle coulissant | Ferme tout le dessus du socle ; se glisse par l'arrière |
-| Fourche | Barre, deux bras, fente et gorge pour les fils, cône du pivot gauche |
+| Fourche | Barre, deux bras, rainures ouvertes pour les fils, cône du pivot gauche, empreintes des palonniers |
 | Tête, coque basse | Servo de tilt, laser, gorge du pivot |
 | Tête, coque haute | Ferme la tête et pince le laser (3 vis M3 dans des inserts) |
 
@@ -152,26 +152,32 @@ Encombrement du socle, 51,7 × 52 × 31 mm :
 - **Hauteur 31** : fond 1,2, caisson 18,8 (un MG90S fait 18,5 sous ses oreilles), oreilles 2,5, haut du servo 8,3,
   0,3 sous la fourche.
 
-Passages de fils, pour cinq fils de 1,5 mm au plus (8,8 mm² de fil) :
+Passages de fils, pour cinq fils de 1,5 mm au plus (8,8 mm² de fil), tous au moins au double de cette section :
 
-| Passage | Section | Remplissage |
-|---|---|---|
-| Trou à travers le flanc de la tête et le cône | ø6 mm | 31 % |
-| Bras gauche, fente puis gorge | 1,6 × 4,9 + 4,3 × 3,7 mm | 37 % |
-| Gorge sous la barre | 4,3 × 4,4 mm | 47 % |
-| Descente dans le puits | 4,8 × 4,9 mm | 37 % |
-| À côté du caisson | 4,8 × 18,8 mm au moins | moins de 10 % |
+| Passage | Section |
+|---|---|
+| Trou du pivot | 28,3 mm² |
+| Rainure du bras gauche | 24,5 mm² (18,5 derrière une ailette) |
+| Rainure du dessus de la barre | 22,9 mm² (18,4 sous une languette) |
+| Descente dans le puits | 23,5 mm² |
+
+Palonniers : les deux axes prennent un **palonnier à un bras, entier**. Cotes relevées sur photo d'un palonnier de
+19,6 mm : moyeu ø7,0, bras de 5,9 mm près du moyeu à 4,9 mm au bout, 16,1 mm du centre au bout. Les empreintes
+sont plus larges (7,3 à 5,7 mm, 17,8 mm de long) avec deux nervures par paroi qui pincent le bras : elles acceptent
+un bras de 0,2 mm plus étroit à 1,0 mm plus large que celui mesuré, et jusqu'à 17,5 mm du centre au bout.
+Un palonnier à deux bras ne tient pas sur l'axe de pan : son second bras buterait dans le pied du bras gauche.
 
 Ajustements **non vérifiés**, à essayer sur la première impression :
 
 - **mou des fils dans le puits** pendant le pan de ±90° : calculé, pas simulé. C'est le premier point à essayer ;
-- pousser cinq fils par une fente de 1,6 mm et par-dessus l'arête sous la barre est minutieux ; un fil de moins
-  d'environ 1 mm pourrait en ressortir ;
+- tenue des fils derrière les deux ailettes du bras et sous les deux languettes de la barre, et passage par la
+  fente avant de 1,6 mm ;
+- serrage des nervures sur de vrais palonniers ; épaisseur du palonnier non mesurée (empreintes de 3,3 mm en pan,
+  4,3 mm en tilt) ;
 - servo de pan tenu vers le bas par une seule vis (oreille arrière) : tirer la tête vers le haut soulève son avant,
   et le jeu du caisson (0,2 mm par côté, réglable) peut le laisser vibrer ;
 - cône du pivot gauche et sa gorge (0,2 mm de jeu) ;
 - couvercle coulissant (0,2 mm de jeu), sans cran de retenue ;
-- moyeu du palonnier supposé de ø7 mm ; empreintes des palonniers d'après des palonniers SG90 typiques ;
 - pincement du laser entre les deux coques : alésage ø6,0, réglable de 5,9 à 6,4 ;
 - taille réelle des inserts, et tenue des trois bossages à la chaleur (parois de 1,3 à 1,5 mm au plus fin) ;
 - MG90S : ajusté d'après ses cotes publiées, pas modélisé à part ;
@@ -310,18 +316,20 @@ aucun fil à enfiler, tout se pousse dans des fentes ouvertes.
    passent au-dessus du servo et sortent par la même fente.
 9. **Ferme la tête** : coque haute posée droit dessus, aucun fil pincé, trois vis M3 × 8 serrées sans forcer.
    Le laser ne doit plus tourner ni reculer.
-10. **Fils sous la fourche** : fourche retournée, pousse les cinq fils un à un dans la fente sous la barre, puis vers
-    l'arrière par-dessus la petite arête (la nappe du servo sur la tranche). Garde 2 cm de mou côté socle et laisse
-    dépasser environ 6 cm côté tête.
-11. **Fourche sur le socle** : les fils descendent dans le nez rond, à gauche du servo. Pose la fourche, son encoche
-    avant au-dessus de celle du nez, palonnier double dans son empreinte, petite vis au centre. Desserre d'un quart
-    de tour si elle frotte. À faire **avant** de monter la tête : la vis n'est plus accessible ensuite.
-12. **Tête dans la fourche** : pousse les fils un à un dans la fente du flanc du bras gauche, de bas en haut. Tiens la
-    tête penchée à 45° vers le bas et descends-la tout droit : à gauche sa gorge coiffe le cône du bras, à droite
-    l'axe du servo descend dans la fente.
-13. **Palonnier de tilt** : coupe un palonnier simple à 12 mm de son centre. Tête à 45° vers le bas (trait gravé sur
-    son flanc gauche pointé vers le haut du bras gauche), enfile-le par l'extérieur du bras droit et visse la petite
-    vis au centre : c'est elle qui empêche la tête de ressortir.
+10. **Fils sur la fourche** : tiens la fourche au-dessus du socle. Glisse les cinq fils un à un dans la fente fine à
+    l'avant du plateau rond (celle du repère), jusqu'au trou carré. Couche-les dans la rainure du dessus de la
+    barre : vers la gauche, puis vers l'arrière le long du bras gauche, sous les deux languettes, la nappe du servo
+    à plat au fond. Ils ressortent derrière le bras gauche. Garde 2 cm de mou sous le trou carré, vers le socle.
+11. **Fourche sur le socle** : les fils descendent dans le nez rond, à gauche du servo. Pose la fourche, sa fente avant
+    au-dessus de l'encoche du nez. Palonnier à un bras dans son empreinte, bras vers la droite, pincé entre les
+    nervures, puis la petite vis au centre. Desserre d'un quart de tour si elle frotte. À faire **avant** de monter
+    la tête : la vis n'est plus accessible ensuite.
+12. **Tête dans la fourche** : derrière le bras gauche, remonte les fils dans la rainure ouverte de son flanc
+    extérieur, un à un derrière les deux ailettes, jusqu'au trou du pivot. Tiens la tête penchée à 45° vers le bas
+    et descends-la tout droit : à gauche sa gorge coiffe le cône du bras, à droite l'axe du servo descend dans la fente.
+13. **Palonnier de tilt** : un palonnier à un bras, entier, rien à couper. Tête à 45° vers le bas (trait gravé sur son
+    flanc gauche pointé vers le haut du bras gauche), enfile-le par l'extérieur du bras droit, bras vers le bas dans
+    l'empreinte où les nervures le pincent, et visse la petite vis au centre : c'est elle qui empêche la tête de ressortir.
 14. **Vérifie, leste et ferme** : tourne la fourche de 90° de chaque côté et incline la tête de haut en bas, rien
     ne doit se tendre ni frotter. Pose trois écrous M8 dans chaque coin arrière : à plat, un par un, un plat tourné vers
     la carte, poussés jusqu'au fond contre la lame-ressort. Glisse ensuite le couvercle par l'arrière jusqu'en
