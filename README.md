@@ -165,9 +165,13 @@ Ajustements **non vérifiés**, à essayer sur la première impression :
 - taille réelle des inserts, et tenue des trois bossages à la chaleur (parois de 1,3 à 1,5 mm au plus fin) ;
 - MG90S : ajusté d'après ses cotes publiées, pas modélisé à part ;
 - clips de la carte (PCB de 18 mm de large), présents seulement sur sa moitié avant : rien n'appuie sur l'arrière ;
-- logements du lest : 0,25 mm de jeu par côté pour un écrou de 13,0 mm ; un écrou de plus de 13,4 mm sur plats
-  n'entre pas. Trois écrous de 6,8 mm (maximum de la norme) tiennent encore en hauteur ;
-- couvercle sans rebord sur les 16 derniers millimètres de chaque coin arrière.
+- lest : chaque pile d'écrous est plaquée par une lame-ressort imprimée dans le socle (0,6 mm d'épaisseur),
+  prévue pour des écrous de 12,7 à 13,2 mm sur plats. Sa force est estimée, pas mesurée ; le PLA se détend sous
+  charge constante, donc le serrage baissera avec le temps, et un écrou soulevé par un choc pourrait cliqueter
+  sous le couvercle ;
+- cette lame s'imprime depuis le plateau entre deux jeux de 0,8 et 1,6 mm : une première couche trop écrasée peut
+  la souder au fond. Deux fentes d'environ 2,5 × 9 mm restent visibles sous le socle ;
+- rebords du couvercle amincis à 0,8 mm (retenue de 0,6 mm par côté), cloison de 0,65 mm entre écrous et carte.
 
 ## 5. Firmware
 
@@ -305,8 +309,9 @@ aucun fil à enfiler, tout se pousse dans des fentes ouvertes.
     son flanc gauche pointé vers le haut du bras gauche), enfile-le par l'extérieur du bras droit et visse la petite
     vis au centre : c'est elle qui empêche la tête de ressortir.
 14. **Vérifie, leste et ferme** : tourne la fourche de 90° de chaque côté et incline la tête de haut en bas, rien
-    ne doit se tendre ni frotter. Pose trois écrous M8 à plat dans chaque logement des coins arrière, puis glisse
-    le couvercle par l'arrière jusqu'en butée.
+    ne doit se tendre ni frotter. Pose trois écrous M8 dans chaque coin arrière : à plat, un par un, un plat tourné vers
+    la carte, poussés jusqu'au fond contre la lame-ressort. Glisse ensuite le couvercle par l'arrière jusqu'en
+    butée. Les écrous se mettent **avant** de coller le socle.
 15. **Sur le meuble** : bord avant du socle au ras du chant, seul le nez rond dépasse. Colle sous le socle, ou visse
     par les deux trous du fond (à 27,5 mm du bord du meuble), couvercle tiré vers l'arrière.
 
