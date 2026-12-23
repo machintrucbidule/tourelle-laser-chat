@@ -12,7 +12,7 @@ Deux firmwares au choix, pour le même matériel :
 
 Contenu du dépôt :
 
-- [impression/tourelle-laser.3mf](impression/tourelle-laser.3mf) : les pièces à imprimer (Bambu P1S, PLA, sans supports)
+- [impression/](impression/) : les cinq pièces à imprimer, un STL par pièce, déjà orientées pour le plateau
 - [firmware/autonome](firmware/autonome) : firmware autonome (Arduino + PlatformIO)
 - [firmware/esphome](firmware/esphome) : configuration ESPHome
 - [.github/workflows](.github/workflows) : compilation et publication des versions du firmware autonome
@@ -123,7 +123,12 @@ USB-C ── ESP32-C6 Super Mini
 
 ## 4. Impression
 
-Cinq pièces, sans supports dans l'orientation du 3MF. PLA, buse 0,4, couches 0,2, environ 48 g.
+Cinq pièces, un fichier STL chacune dans `impression/`, déjà posées sur leur face d'impression : glisse les cinq
+dans le slicer et laisse-le les disposer. PLA, buse 0,4, couches 0,2, environ 48 g.
+
+**Supports** : les pièces sont dessinées pour s'en passer, mais ce n'est pas vérifié par un tranchage. L'outil de
+conception avait d'ailleurs activé les supports sur le socle, la fourche et les deux coques de la tête. Regarde
+l'aperçu des surplombs après tranchage et active les supports (automatiques, en arbre) là où il en signale.
 
 | Pièce | Rôle |
 |---|---|
