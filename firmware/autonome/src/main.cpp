@@ -24,7 +24,7 @@ static bool wantOta = false, bootOtaDone = false;
 struct PendingStart {
   bool active = false;
   uint32_t due = 0;
-  int pattern = 0, intensity = 50, duration = 5;
+  int pattern = 0, intensity = 50, duration = 120;
   float size = 0;
   int where = 0;
 } pend;

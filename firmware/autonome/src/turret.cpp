@@ -63,12 +63,12 @@ bool Turret::permis(float x, float y, void *ctx) {
   return self->allowed(p, t);
 }
 
-void Turret::startPlay(int style, int intensity, int durationMin, float surface, int where) {
+void Turret::startPlay(int style, int intensity, int durationS, float surface, int where) {
   if (style < 0 || style >= N_PATTERNS) style = (int) (rnd() * (N_PATTERNS - 0.001f));
   calib_ = false;
   trace_ = false;
   playPattern_ = style;
-  playDurMs_ = (uint32_t) constrain(durationMin, 1, 30) * 60000UL;
+  playDurMs_ = (uint32_t) constrain(durationS, 10, 900) * 1000UL;
   playStartMs_ = millis();
 
   // Centre de la surface de jeu : choisi, ou tiré au hasard dans la zone autorisée

@@ -6,6 +6,7 @@
 #include "ui.h"
 #include <ArduinoJson.h>
 #include <DNSServer.h>
+#include <LittleFS.h>
 #include <WebServer.h>
 #include <WiFi.h>
 #include <time.h>
@@ -123,7 +124,10 @@ static void handleSpot() {
     cfg.spotMask |= (1 << i);
   } else if (op == "clear") {
     cfg.spotMask &= ~(1 << i);
+    cfg.spotNames[i][0] = 0;
     if (cfg.where == i + 1) cfg.where = WHERE_ZONE;
+  } else if (op == "name") {
+    strlcpy(cfg.spotNames[i], d["name"] | "", sizeof cfg.spotNames[i]);
   }
   configSave();
   sendConfig();
@@ -264,6 +268,15 @@ void webBegin(bool apMode) {
     server.on("/api/update", HTTP_POST, handleUpdate);
     server.on("/api/network", HTTP_POST, handleNetwork);
     server.on("/api/wifi", HTTP_POST, handleWifi);
+    // Réinitialisation d'usine : efface tous les réglages, Wi-Fi compris
+    server.on("/api/factory", HTTP_POST, []() {
+      turret.setCalib(false);
+      turret.stop();
+      LittleFS.remove("/config.json");
+      LittleFS.remove("/config.tmp");
+      sendOk();
+      pendingReboot = true;
+    });
     server.on("/api/reboot", HTTP_POST, []() {
       sendOk();
       pendingReboot = true;

@@ -11,7 +11,8 @@ class Turret {
 
   // style : 0..3, ou -1 pour "au hasard" ; surface : diamètre au sol en mètres (0 = réglage général)
   // where : centre du jeu (WHERE_RANDOM, WHERE_ZONE, 1..4 emplacement enregistré, WHERE_AIM visée actuelle)
-  void startPlay(int style, int intensity, int durationMin, float surface = 0, int where = 0);
+  // durationS : durée en secondes (10 à 900)
+  void startPlay(int style, int intensity, int durationS, float surface = 0, int where = 0);
   void stop();  // arrêt, laser éteint, retour au repos
   void aim(float pan, float tilt);
   void setLaser(bool on);

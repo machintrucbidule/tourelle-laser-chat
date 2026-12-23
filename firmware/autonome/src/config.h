@@ -40,7 +40,7 @@ struct Schedule {
   uint8_t hour = 18, minute = 0;
   int8_t pattern = PATTERN_RANDOM;
   uint8_t intensity = 50;  // %
-  uint8_t duration = 5;    // minutes
+  uint16_t duration = 120; // secondes (10 à 900)
   uint8_t jitter = 0;      // départ retardé au hasard de 0 à N minutes
   float size = 0;          // surface de jeu en mètres (0 = réglage général)
   int8_t where = 0;        // centre du jeu : voir WHERE_*
@@ -72,11 +72,12 @@ struct Config {
   int where = WHERE_ZONE;
   uint8_t spotMask = 0;
   float spots[2 * N_SPOTS] = {0};
+  char spotNames[N_SPOTS][17] = {"", "", "", ""};
 
   // Réglages de jeu par défaut
   int pattern = 0;
   int intensity = 50;
-  int duration = 10;
+  int duration = 120;     // secondes (10 à 900)
   int laserPower = 100;   // %
   int laserTimeout = 3;   // minutes en manuel, 0 = jamais
 

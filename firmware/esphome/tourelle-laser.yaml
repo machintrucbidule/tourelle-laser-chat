@@ -79,7 +79,7 @@ api:
       variables:
         style: string       # Proie, Calme, Nerveux ou Cache-cache
         intensite: int      # 10 à 100
-        duree_min: int      # 1 à 30
+        duree_s: int        # 10 à 900 secondes
         surface_m: float    # diamètre de la surface de jeu, en mètres
         ou: string          # une option de « Où jouer », par ex. "Au hasard dans la zone"
       then:
@@ -91,7 +91,7 @@ api:
             value: !lambda "return intensite;"
         - number.set:
             id: play_duration
-            value: !lambda "return duree_min;"
+            value: !lambda "return duree_s;"
         - number.set:
             id: play_size
             value: !lambda "return surface_m;"
@@ -330,11 +330,11 @@ number:
     id: play_duration
     name: "Durée de jeu"
     icon: mdi:timer-outline
-    unit_of_measurement: "min"
-    min_value: 1
-    max_value: 30
-    step: 1
-    initial_value: 10
+    unit_of_measurement: "s"
+    min_value: 10
+    max_value: 900
+    step: 10
+    initial_value: 120
     optimistic: true
     restore_value: true
     mode: slider
@@ -669,7 +669,7 @@ sensor:
     update_interval: 5s
     lambda: |-
       if (!id(play_active)) return 0.0f;
-      float total = id(play_duration).state * 60.0f;
+      float total = id(play_duration).state;
       float done = (millis() - id(play_start_ms)) / 1000.0f;
       return total > done ? total - done : 0.0f;
   - platform: wifi_signal
@@ -863,7 +863,7 @@ interval:
             }
           } else if (id(play_active)) {
             // Fin de session
-            if (now - id(play_start_ms) >= (uint32_t) (id(play_duration).state * 60000.0f)) {
+            if (now - id(play_start_ms) >= (uint32_t) (id(play_duration).state * 1000.0f)) {
               id(stop_play).execute();
               return;
             }

@@ -57,9 +57,12 @@ void configFromJson(JsonVariantConst d, bool withWifi) {
   if (d["spots"].is<JsonArrayConst>() && d["spots"].size() == 2 * N_SPOTS) {
     for (int i = 0; i < 2 * N_SPOTS; i++) cfg.spots[i] = d["spots"][i];
   }
+  if (d["spotNames"].is<JsonArrayConst>() && d["spotNames"].size() == N_SPOTS) {
+    for (int i = 0; i < N_SPOTS; i++) strlcpy(cfg.spotNames[i], d["spotNames"][i] | "", sizeof cfg.spotNames[i]);
+  }
   if (!d["pattern"].isNull()) cfg.pattern = clampi(d["pattern"], 0, N_PATTERNS - 1);
   if (!d["intensity"].isNull()) cfg.intensity = clampi(d["intensity"], 10, 100);
-  if (!d["duration"].isNull()) cfg.duration = clampi(d["duration"], 1, 30);
+  if (!d["duration"].isNull()) cfg.duration = clampi(d["duration"], 10, 900);
   if (!d["laserPower"].isNull()) cfg.laserPower = clampi(d["laserPower"], 5, 100);
   if (!d["setupDone"].isNull()) cfg.setupDone = d["setupDone"];
   if (!d["laserTimeout"].isNull()) cfg.laserTimeout = clampi(d["laserTimeout"], 0, 30);
@@ -76,7 +79,7 @@ void configFromJson(JsonVariantConst d, bool withWifi) {
       s.minute = clampi(o["minute"] | 0, 0, 59);
       s.pattern = clampi(o["pattern"] | PATTERN_RANDOM, PATTERN_RANDOM, N_PATTERNS - 1);
       s.intensity = clampi(o["intensity"] | 50, 10, 100);
-      s.duration = clampi(o["duration"] | 5, 1, 30);
+      s.duration = clampi(o["duration"] | 120, 10, 900);
       s.jitter = clampi(o["jitter"] | 0, 0, 120);
       s.size = clampf(o["size"] | 0.0f, 0.0f, 6.0f);
       s.where = clampi(o["where"] | WHERE_ZONE, WHERE_RANDOM, N_SPOTS);
@@ -107,6 +110,8 @@ void configToJson(JsonDocument &d) {
   d["spotMask"] = cfg.spotMask;
   JsonArray sp = d["spots"].to<JsonArray>();
   for (int i = 0; i < 2 * N_SPOTS; i++) sp.add(cfg.spots[i]);
+  JsonArray sn = d["spotNames"].to<JsonArray>();
+  for (int i = 0; i < N_SPOTS; i++) sn.add(cfg.spotNames[i]);
   d["pattern"] = cfg.pattern;
   d["intensity"] = cfg.intensity;
   d["duration"] = cfg.duration;

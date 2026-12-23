@@ -271,17 +271,17 @@ Le détail, si tu préfères les commandes ou si ça coince :
 
 **Ce que fait l'interface**
 
-- **Jeu** : lancer ou arrêter une session, style de jeu, intensité, durée, **surface de jeu** (diamètre au sol) et
-  **où jouer** (centre de la surface), prochain programme.
-- **Manuel** : carte pan/tilt à toucher pour viser, curseurs, laser et sa puissance. La surface de jeu y apparaît
-  en pointillé orange.
-- **Zones** : polygone de la zone autorisée appris en visant (3 à 8 points), rectangle par défaut, 4 emplacements
-  de jeu enregistrés, 4 zones interdites.
-- **Programmes** : jusqu'à 12, chacun avec heure, jours de la semaine, style (ou « au hasard »), durée, intensité,
-  surface, emplacement (ou « au hasard dans la zone ») et retard aléatoire au départ. Un programme ne coupe jamais
-  une session ou une calibration en cours.
-- **Réglages** : calibration, hauteur de la tourelle, extinction auto du laser, mise à jour, nom d'hôte, fuseau
-  horaire, Wi-Fi.
+- **Jeu** : une carte zoomée sur la zone autorisée, avec en pointillé la surface où le jeu aura lieu. On choisit où
+  jouer (dans la liste, ou en touchant la carte), la taille de la surface, le style, l'intensité et la durée
+  (10 s à 15 min, 2 min par défaut).
+- **Manuel** : carte et curseurs limités à la zone autorisée, pour viser finement ; laser et sa puissance.
+- **Zones** : carte complète. Contour de la zone autorisée (3 à 8 coins), 4 endroits de jeu à nommer et placer,
+  4 zones interdites. Les endroits apparaissent sur les cartes.
+- **Programmes** : jusqu'à 12, chacun avec heure, jours, style (ou « au hasard »), durée, endroit (ou « au hasard »),
+  surface, intensité et retard aléatoire au départ. Un programme ne coupe jamais un jeu ou une calibration en cours.
+- **Réglages** : hauteur de la tourelle, extinction du laser, mise à jour, réseau, calibration des servos (repliée,
+  avec des boutons pour viser les repères), et maintenance : relancer le guide, redémarrer, **réinitialisation
+  d'usine** (efface tout, Wi-Fi compris ; la tourelle repart sur son propre réseau « Tourelle-Laser »).
 
 **Nom d'hôte** : réglable, annoncé au routeur (DHCP) et en mDNS (`nom.local`). Minuscules, chiffres et tirets.
 
@@ -455,7 +455,7 @@ Les zones sont des angles : si tu déplaces la tourelle, il faut les refaire.
 | **Surface de jeu** (0,5–4 m) | Diamètre au sol du disque où la proie évolue |
 | Sélecteur **Où jouer** | Centre de la surface : centre de la zone, au hasard, emplacement 1 à 4, visée actuelle |
 | **Intensité** (10–100 %) | Vitesse de pointe et durée des pauses |
-| **Durée de jeu** (1–30 min) | Arrêt automatique |
+| **Durée de jeu** (10 s–15 min) | Arrêt automatique ; 2 min par défaut |
 | Lumière **Laser** | Marche/arrêt et luminosité (PWM) |
 | **Pan manuel**, **Tilt manuel** | Visée à la main (arrête le jeu en cours) |
 | Bouton **Repos** | Arrêt, laser éteint, tête en bas |
@@ -477,7 +477,7 @@ action: esphome.tourelle_laser_demarrer_jeu
 data:
   style: "Proie"
   intensite: 60
-  duree_min: 5
+  duree_s: 120
   surface_m: 1.5
   ou: "Au hasard dans la zone"
 ```
