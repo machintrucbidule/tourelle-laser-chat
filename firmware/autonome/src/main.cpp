@@ -25,6 +25,8 @@ struct PendingStart {
   bool active = false;
   uint32_t due = 0;
   int pattern = 0, intensity = 50, duration = 5;
+  float size = 0;
+  int where = 0;
 } pend;
 
 static bool isDevBuild() { return strstr(FW_VERSION, "dev") != nullptr; }
@@ -75,6 +77,8 @@ static void scheduler() {
         pend.pattern = s.pattern;
         pend.intensity = s.intensity;
         pend.duration = s.duration;
+        pend.size = s.size;
+        pend.where = s.where;
       }
     }
     // Mise à jour automatique chaque nuit
@@ -83,7 +87,7 @@ static void scheduler() {
   if (pend.active && (int32_t)(millis() - pend.due) >= 0) {
     pend.active = false;
     // On ne coupe pas une session, une calibration ou un tracé en cours
-    if (!turret.busy()) turret.startPlay(pend.pattern, pend.intensity, pend.duration);
+    if (!turret.busy()) turret.startPlay(pend.pattern, pend.intensity, pend.duration, pend.size, pend.where);
   }
 }
 

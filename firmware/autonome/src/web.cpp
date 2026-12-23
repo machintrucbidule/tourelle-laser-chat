@@ -47,6 +47,11 @@ static void handleState() {
   d["laser"] = turret.laser();
   d["pattern"] = turret.pattern();
   d["remaining"] = turret.remainingS();
+  float cp, ct;
+  if (turret.playCenter(cfg.where, cp, ct)) {
+    d["centerPan"] = roundf(cp * 10) / 10;
+    d["centerTilt"] = roundf(ct * 10) / 10;
+  }
   d["pan"] = roundf(turret.pan() * 10) / 10;
   d["tilt"] = roundf(turret.tilt() * 10) / 10;
   time_t now = time(nullptr);
@@ -79,7 +84,8 @@ static void handleConfigPost() {
 static void handlePlay() {
   JsonDocument d;
   if (!body(d)) return;
-  turret.startPlay(d["pattern"] | cfg.pattern, d["intensity"] | cfg.intensity, d["duration"] | cfg.duration);
+  turret.startPlay(d["pattern"] | cfg.pattern, d["intensity"] | cfg.intensity, d["duration"] | cfg.duration,
+                   d["size"] | 0.0f, d["where"] | cfg.where);
   sendOk();
 }
 
@@ -103,6 +109,24 @@ static void handleCalib() {
   if (!body(d)) return;
   turret.setCalib(d["on"] | false);
   sendOk();
+}
+
+// Emplacements de jeu enregistrés : la visée actuelle devient l'emplacement i (1..4), ou on l'efface
+static void handleSpot() {
+  JsonDocument d;
+  if (!body(d)) return;
+  int i = constrain((int) (d["i"] | 1), 1, N_SPOTS) - 1;
+  String op = d["op"] | "";
+  if (op == "set") {
+    cfg.spots[2 * i] = roundf(turret.pan());
+    cfg.spots[2 * i + 1] = min(roundf(turret.tilt()), -3.0f);
+    cfg.spotMask |= (1 << i);
+  } else if (op == "clear") {
+    cfg.spotMask &= ~(1 << i);
+    if (cfg.where == i + 1) cfg.where = WHERE_ZONE;
+  }
+  configSave();
+  sendConfig();
 }
 
 static void handleZone() {
@@ -235,6 +259,7 @@ void webBegin(bool apMode) {
     server.on("/api/laser", HTTP_POST, handleLaser);
     server.on("/api/calib", HTTP_POST, handleCalib);
     server.on("/api/zone", HTTP_POST, handleZone);
+    server.on("/api/spot", HTTP_POST, handleSpot);
     server.on("/api/forbid", HTTP_POST, handleForbid);
     server.on("/api/update", HTTP_POST, handleUpdate);
     server.on("/api/network", HTTP_POST, handleNetwork);

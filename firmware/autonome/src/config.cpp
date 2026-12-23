@@ -50,6 +50,13 @@ void configFromJson(JsonVariantConst d, bool withWifi) {
   }
   if (!d["forbMask"].isNull()) cfg.forbMask = d["forbMask"];
 
+  if (!d["playSize"].isNull()) cfg.playSize = clampf(d["playSize"], 0.3f, 6.0f);
+  if (!d["height"].isNull()) cfg.height = clampf(d["height"], 0.3f, 4.0f);
+  if (!d["where"].isNull()) cfg.where = clampi(d["where"], WHERE_RANDOM, WHERE_AIM);
+  if (!d["spotMask"].isNull()) cfg.spotMask = (uint8_t) (d["spotMask"] | 0) & 0x0F;
+  if (d["spots"].is<JsonArrayConst>() && d["spots"].size() == 2 * N_SPOTS) {
+    for (int i = 0; i < 2 * N_SPOTS; i++) cfg.spots[i] = d["spots"][i];
+  }
   if (!d["pattern"].isNull()) cfg.pattern = clampi(d["pattern"], 0, N_PATTERNS - 1);
   if (!d["intensity"].isNull()) cfg.intensity = clampi(d["intensity"], 10, 100);
   if (!d["duration"].isNull()) cfg.duration = clampi(d["duration"], 1, 30);
@@ -71,6 +78,8 @@ void configFromJson(JsonVariantConst d, bool withWifi) {
       s.intensity = clampi(o["intensity"] | 50, 10, 100);
       s.duration = clampi(o["duration"] | 5, 1, 30);
       s.jitter = clampi(o["jitter"] | 0, 0, 120);
+      s.size = clampf(o["size"] | 0.0f, 0.0f, 6.0f);
+      s.where = clampi(o["where"] | WHERE_ZONE, WHERE_RANDOM, N_SPOTS);
     }
   }
 }
@@ -92,6 +101,12 @@ void configToJson(JsonDocument &d) {
   JsonArray f = d["forb"].to<JsonArray>();
   for (int i = 0; i < 16; i++) f.add(cfg.forb[i]);
   d["forbMask"] = cfg.forbMask;
+  d["playSize"] = cfg.playSize;
+  d["height"] = cfg.height;
+  d["where"] = cfg.where;
+  d["spotMask"] = cfg.spotMask;
+  JsonArray sp = d["spots"].to<JsonArray>();
+  for (int i = 0; i < 2 * N_SPOTS; i++) sp.add(cfg.spots[i]);
   d["pattern"] = cfg.pattern;
   d["intensity"] = cfg.intensity;
   d["duration"] = cfg.duration;
@@ -110,6 +125,8 @@ void configToJson(JsonDocument &d) {
     o["intensity"] = c.intensity;
     o["duration"] = c.duration;
     o["jitter"] = c.jitter;
+    o["size"] = c.size;
+    o["where"] = c.where;
   }
 }
 

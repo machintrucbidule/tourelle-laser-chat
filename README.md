@@ -266,17 +266,22 @@ Le détail, si tu préfères les commandes ou si ça coince :
    une page s'ouvre (sinon, va sur http://192.168.4.1).
 2. Choisis ton réseau, saisis le mot de passe et, si tu veux, un nom d'hôte. La tourelle redémarre.
 3. Reviens sur ton réseau et ouvre **http://tourelle-laser.local** (ou le nom choisi).
-4. Un **parcours de configuration** s'ouvre et te guide : calibration, vérification de la visée, zone de jeu,
+4. Un **parcours de configuration** s'ouvre et te guide : calibration, vérification de la visée, zone autorisée,
    zones interdites, programmes. Il se relance depuis Réglages.
 
 **Ce que fait l'interface**
 
-- **Jeu** : lancer ou arrêter une session, mouvement, intensité, durée, prochain programme.
-- **Manuel** : carte pan/tilt à toucher pour viser, curseurs, laser et sa puissance.
-- **Zones** : polygone de la zone de jeu appris en visant (3 à 8 points), rectangle par défaut, 4 zones interdites.
-- **Programmes** : jusqu'à 12, chacun avec heure, jours de la semaine, mouvement (ou « au hasard »), durée,
-  intensité et retard aléatoire au départ. Un programme ne coupe jamais une session ou une calibration en cours.
-- **Réglages** : calibration, extinction auto du laser, mise à jour, nom d'hôte, fuseau horaire, Wi-Fi.
+- **Jeu** : lancer ou arrêter une session, style de jeu, intensité, durée, **surface de jeu** (diamètre au sol) et
+  **où jouer** (centre de la surface), prochain programme.
+- **Manuel** : carte pan/tilt à toucher pour viser, curseurs, laser et sa puissance. La surface de jeu y apparaît
+  en pointillé orange.
+- **Zones** : polygone de la zone autorisée appris en visant (3 à 8 points), rectangle par défaut, 4 emplacements
+  de jeu enregistrés, 4 zones interdites.
+- **Programmes** : jusqu'à 12, chacun avec heure, jours de la semaine, style (ou « au hasard »), durée, intensité,
+  surface, emplacement (ou « au hasard dans la zone ») et retard aléatoire au départ. Un programme ne coupe jamais
+  une session ou une calibration en cours.
+- **Réglages** : calibration, hauteur de la tourelle, extinction auto du laser, mise à jour, nom d'hôte, fuseau
+  horaire, Wi-Fi.
 
 **Nom d'hôte** : réglable, annoncé au routeur (DHCP) et en mDNS (`nom.local`). Minuscules, chiffres et tirets.
 
@@ -307,6 +312,8 @@ ESP sur le réseau local ne peut pas fournir proprement. Pas de mode hors ligne.
 ### 5.2 Firmware ESPHome
 
 1. Dans ESPHome (Home Assistant), crée un appareil et colle le contenu de `firmware/esphome/tourelle-laser.yaml`.
+   Copie aussi `firmware/esphome/proie.h` dans le dossier de configuration d'ESPHome, à côté du YAML :
+   c'est le moteur de mouvement, partagé avec le firmware autonome.
 2. Ajoute dans les secrets ESPHome `tourelle_laser_api_key` (voir `firmware/esphome/secrets.yaml.example`) ;
    `wifi_ssid` et `wifi_password` s'ils n'existent pas déjà.
 3. Premier flash par USB (maintenir BOOT en branchant si la carte n'est pas détectée), puis OTA.
@@ -404,16 +411,28 @@ Tous les servos ne font pas exactement 180° pour 0,5–2,5 ms.
 Si un axe part à l'envers, passe `pan_dir` ou `tilt_dir` à `-1.0` dans le YAML. Si un servo force en butée
 (bourdonnement à ±90), réduis `servo_min`/`servo_max` (par ex. 3 % et 12 %).
 
-### 7.4 Zone de jeu
+### 7.4 Zone autorisée, surface de jeu
 
-Par défaut, rectangle **Zone pan gauche/droite** × **Zone tilt bas/haut** (−60..60 et −85..−30).
+Deux notions distinctes :
 
+- La **zone autorisée** se règle une fois : c'est tout ce que le laser a le droit d'éclairer.
+- La **surface de jeu** se choisit à chaque lancement : un disque au sol, plus petit, dans lequel la proie vit.
+
+**Zone autorisée.** Par défaut, rectangle **Zone pan gauche/droite** × **Zone tilt bas/haut** (−60..60 et −85..−30).
 Pour une zone sur mesure (polygone de 3 à 8 points) :
 
 1. Allume le laser, amène le point sur un coin de la zone avec Pan/Tilt manuel.
-2. Appuie sur **Zone de jeu ajouter la visée actuelle**. Recommence pour chaque coin, en faisant le tour dans l'ordre.
-3. **Zone de jeu tracer le contour** fait deux tours du contour pour contrôle.
+2. Appuie sur **Zone autorisée ajouter la visée actuelle**. Recommence pour chaque coin, en faisant le tour dans l'ordre.
+3. **Zone autorisée tracer le contour** fait deux tours du contour pour contrôle.
 4. **Retirer le dernier point** / **Tout effacer** pour corriger. Avec moins de 3 points, le rectangle s'applique.
+
+**Surface de jeu.** Règle d'abord **Hauteur de la tourelle** (2 m par défaut) : elle sert à convertir les distances
+au sol en angles. Puis, à chaque jeu :
+
+- **Surface de jeu** : diamètre du disque au sol, de 0,5 à 4 m. C'est une approximation, pour un sol plat.
+- **Où jouer** : le centre du disque. Centre de la zone, un des 4 **emplacements** enregistrés (viser l'endroit,
+  choisir le numéro dans **Emplacement à régler**, puis **Emplacement = visée actuelle**), la visée actuelle, ou
+  **au hasard dans la zone**, tiré à chaque lancement.
 
 ### 7.5 Zones interdites (jusqu'à 4)
 
@@ -422,7 +441,7 @@ Pour une zone sur mesure (polygone de 3 à 8 points) :
 3. **Zone interdite effacer** la supprime. Le capteur **Zones définies** résume l'état.
 
 Pendant un jeu, les points d'arrivée ne sont jamais tirés dans une zone interdite, et **le faisceau est coupé**
-dès que la visée en traverse une (marge de 2°) ou sort de la zone de jeu. En pilotage manuel rien n'est masqué,
+dès que la visée en traverse une (marge de 2°) ou sort de la zone autorisée. En pilotage manuel rien n'est masqué,
 sinon on ne pourrait pas apprendre les zones.
 
 Les zones sont des angles : si tu déplaces la tourelle, il faut les refaire.
@@ -432,8 +451,10 @@ Les zones sont des angles : si tu déplaces la tourelle, il faut les refaire.
 | Entité | Rôle |
 |---|---|
 | Interrupteur **Jeu** | Lance/arrête une session (laser allumé, retour au repos tête en bas à la fin) |
-| Sélecteur **Mouvement** | Mix, Aléatoire, Proie (petits bonds, pauses, fuites), Balayage, Cercle, Huit, Zigzag |
-| **Intensité** (10–100 %) | Vitesse et nervosité |
+| Sélecteur **Style de jeu** | Proie (un peu de tout), Calme (lent, pour chaton ou vieux chat), Nerveux (sprints et feintes), Cache-cache (disparaît souvent) |
+| **Surface de jeu** (0,5–4 m) | Diamètre au sol du disque où la proie évolue |
+| Sélecteur **Où jouer** | Centre de la surface : centre de la zone, au hasard, emplacement 1 à 4, visée actuelle |
+| **Intensité** (10–100 %) | Vitesse de pointe et durée des pauses |
 | **Durée de jeu** (1–30 min) | Arrêt automatique |
 | Lumière **Laser** | Marche/arrêt et luminosité (PWM) |
 | **Pan manuel**, **Tilt manuel** | Visée à la main (arrête le jeu en cours) |
@@ -441,14 +462,24 @@ Les zones sont des angles : si tu déplaces la tourelle, il faut les refaire.
 | **Extinction auto du laser** | Coupe un laser oublié allumé en manuel (3 min par défaut, 0 = jamais) |
 | **Temps de jeu restant** | Capteur, en secondes |
 
+**Comment le point se comporte.** Il joue une proie, au sol, à des vitesses réelles : le plus souvent à l'affût
+(immobile, avec de rares tressaillements), il rampe, part en sprint court, trottine nerveusement, tourne en rond,
+frétille sur place, feinte (part, s'arrête net, repart ailleurs), fuit à l'autre bout de la surface, **se cache**
+(laser éteint, il ressort ailleurs) ou **guette** (il clignote sur place). Après une course il se fige souvent.
+À 50 % d'intensité, en simulation sur 10 minutes et une surface de 1,2 m : environ 0,25 m/s en moyenne, 1,6 m/s en
+pointe, immobile un peu plus de la moitié du temps, visible près de 90 % du temps (70 % en « Cache-cache »).
+Ces chiffres viennent d'une simulation, pas d'un essai avec un chat.
+
 Actions pour scripts et automatisations :
 
 ```yaml
 action: esphome.tourelle_laser_demarrer_jeu
 data:
-  mouvement: "Proie"
+  style: "Proie"
   intensite: 60
   duree_min: 5
+  surface_m: 1.5
+  ou: "Au hasard dans la zone"
 ```
 
 Aussi `esphome.tourelle_laser_arreter_jeu` et `esphome.tourelle_laser_viser` (`pan`, `tilt`).

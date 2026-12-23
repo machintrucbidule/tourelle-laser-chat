@@ -26,8 +26,13 @@ constexpr float VMAX = 450.0f;
 constexpr float FORBID_MARGIN = 2.0f;
 
 constexpr int MAX_SCHED = 12;
-constexpr int N_PATTERNS = 7;  // 0 Mix, 1 Aléatoire, 2 Proie, 3 Balayage, 4 Cercle, 5 Huit, 6 Zigzag
+constexpr int N_PATTERNS = 4;  // styles de jeu : 0 Proie, 1 Calme, 2 Nerveux, 3 Cache-cache
 constexpr int PATTERN_RANDOM = -1;  // "au hasard" dans un programme
+// Où placer le centre de la surface de jeu
+constexpr int WHERE_RANDOM = -1;  // au hasard dans la zone autorisée
+constexpr int WHERE_ZONE = 0;     // centre de la zone autorisée
+constexpr int N_SPOTS = 4;        // 1..4 : emplacements enregistrés
+constexpr int WHERE_AIM = 9;      // visée actuelle (lancement à la main)
 
 struct Schedule {
   bool on = true;
@@ -37,6 +42,8 @@ struct Schedule {
   uint8_t intensity = 50;  // %
   uint8_t duration = 5;    // minutes
   uint8_t jitter = 0;      // départ retardé au hasard de 0 à N minutes
+  float size = 0;          // surface de jeu en mètres (0 = réglage général)
+  int8_t where = 0;        // centre du jeu : voir WHERE_*
 };
 
 struct Config {
@@ -57,6 +64,14 @@ struct Config {
   // Zones interdites : 4 rectangles (panA, tiltA, panB, tiltB)
   uint8_t forbMask = 0;  // bits 0-3 : coin A appris, bits 4-7 : coin B appris
   float forb[16] = {0};
+
+  // Surface de jeu : diamètre au sol (m), hauteur de la tourelle (m), centre par défaut,
+  // et jusqu'à 4 emplacements enregistrés (pan, tilt)
+  float playSize = 1.2f;
+  float height = 2.0f;
+  int where = WHERE_ZONE;
+  uint8_t spotMask = 0;
+  float spots[2 * N_SPOTS] = {0};
 
   // Réglages de jeu par défaut
   int pattern = 0;

@@ -8,10 +8,12 @@
 # donnée par l'interrupteur "Calibration servos au neutre" pour visser les palonniers.
 #
 # Zones (toutes en angles pan/tilt, apprises en visant avec le laser) :
-#   - zone de jeu   : polygone de 3 à 8 points ; sans polygone, le rectangle
+#   - zone autorisée : polygone de 3 à 8 points ; sans polygone, le rectangle
 #                     "Zone pan gauche/droite" x "Zone tilt bas/haut" s'applique
 #   - zones interdites : jusqu'à 4 rectangles (2 coins opposés chacun)
-#   Pendant un jeu, le laser est coupé dès que la visée sort de la zone de jeu
+#   - surface de jeu : choisie à chaque lancement, un disque au sol (diamètre « Surface de jeu »)
+#                      centré selon « Où jouer » ; le point y vit comme une proie.
+#   Pendant un jeu, le laser est coupé dès que la visée sort de la zone autorisée
 #   ou entre dans une zone interdite. En pilotage manuel, rien n'est masqué
 #   (il faut bien voir le point pour apprendre les zones).
 
@@ -48,6 +50,9 @@ esphome:
   name: ${name}
   friendly_name: ${friendly_name}
   comment: Tourelle laser pan/tilt pour faire jouer le chat
+  # Moteur de proie partagé avec le firmware autonome : copier proie.h à côté de ce fichier
+  includes:
+    - proie.h
   on_boot:
     priority: -100
     then:
@@ -72,19 +77,27 @@ api:
     # Action Home Assistant : esphome.tourelle_laser_demarrer_jeu
     - action: demarrer_jeu
       variables:
-        mouvement: string
-        intensite: int
-        duree_min: int
+        style: string       # Proie, Calme, Nerveux ou Cache-cache
+        intensite: int      # 10 à 100
+        duree_min: int      # 1 à 30
+        surface_m: float    # diamètre de la surface de jeu, en mètres
+        ou: string          # une option de « Où jouer », par ex. "Au hasard dans la zone"
       then:
         - select.set:
             id: pattern
-            option: !lambda "return mouvement;"
+            option: !lambda "return style;"
         - number.set:
             id: play_intensity
             value: !lambda "return intensite;"
         - number.set:
             id: play_duration
             value: !lambda "return duree_min;"
+        - number.set:
+            id: play_size
+            value: !lambda "return surface_m;"
+        - select.set:
+            id: where_sel
+            option: !lambda "return ou;"
         - script.execute: start_play
     - action: arreter_jeu
       then:
@@ -155,31 +168,22 @@ globals:
   - id: laser_gate
     type: bool
     initial_value: "true"
-  - id: phase
+  # Centre de la surface de jeu, au sol (mètres)
+  - id: centre_x
     type: float
     initial_value: "0.0"
-  - id: tgt_u
+  - id: centre_y
     type: float
-    initial_value: "0.5"
-  - id: tgt_v
-    type: float
-    initial_value: "0.5"
-  - id: wp_speed
-    type: float
-    initial_value: "120.0"
-  - id: wp_waiting
-    type: bool
-    initial_value: "false"
-  - id: wp_hold_until
-    type: uint32_t
-    initial_value: "0"
-  - id: mix_pattern
+    initial_value: "1.0"
+  # Emplacements de jeu enregistrés : 4 x (pan, tilt)
+  - id: spots
+    type: std::array<float, 8>
+    restore_value: true
+  - id: spot_mask
     type: int
-    initial_value: "1"
-  - id: mix_until_ms
-    type: uint32_t
+    restore_value: true
     initial_value: "0"
-  # Zone de jeu : jusqu'à 8 sommets (pan, tilt), conservés en mémoire flash
+  # Zone autorisée : jusqu'à 8 sommets (pan, tilt), conservés en mémoire flash
   - id: zone_pts
     type: std::array<float, 16>
     restore_value: true
@@ -257,19 +261,44 @@ light:
 select:
   - platform: template
     id: pattern
-    name: "Mouvement"
-    icon: mdi:vector-polyline
+    name: "Style de jeu"
+    icon: mdi:paw
     optimistic: true
     restore_value: true
-    initial_option: "Mix"
+    initial_option: "Proie"
     options:
-      - "Mix"
-      - "Aléatoire"
       - "Proie"
-      - "Balayage"
-      - "Cercle"
-      - "Huit"
-      - "Zigzag"
+      - "Calme"
+      - "Nerveux"
+      - "Cache-cache"
+  # Centre de la surface de jeu, choisi à chaque lancement
+  - platform: template
+    id: where_sel
+    name: "Où jouer"
+    icon: mdi:target
+    optimistic: true
+    restore_value: true
+    initial_option: "Centre de la zone"
+    options:
+      - "Centre de la zone"
+      - "Au hasard dans la zone"
+      - "Emplacement 1"
+      - "Emplacement 2"
+      - "Emplacement 3"
+      - "Emplacement 4"
+      - "Visée actuelle"
+  - platform: template
+    id: spot_sel
+    name: "Emplacement à régler"
+    icon: mdi:map-marker
+    entity_category: config
+    optimistic: true
+    initial_option: "1"
+    options:
+      - "1"
+      - "2"
+      - "3"
+      - "4"
   - platform: template
     id: forb_sel
     name: "Zone interdite à régler"
@@ -309,6 +338,32 @@ number:
     optimistic: true
     restore_value: true
     mode: slider
+
+  - platform: template
+    id: play_size
+    name: "Surface de jeu"
+    icon: mdi:circle-outline
+    unit_of_measurement: "m"
+    min_value: 0.5
+    max_value: 4
+    step: 0.25
+    initial_value: 1.25
+    optimistic: true
+    restore_value: true
+    mode: slider
+  - platform: template
+    id: mount_height
+    name: "Hauteur de la tourelle"
+    icon: mdi:arrow-expand-vertical
+    entity_category: config
+    unit_of_measurement: "m"
+    min_value: 0.3
+    max_value: 4
+    step: 0.05
+    initial_value: 2.0
+    optimistic: true
+    restore_value: true
+    mode: box
 
   # ---- Pilotage manuel ----
   - platform: template
@@ -494,7 +549,7 @@ button:
 
   # ---- Zone de jeu : viser un sommet en manuel, puis "ajouter" ----
   - platform: template
-    name: "Zone de jeu ajouter la visée actuelle"
+    name: "Zone autorisée ajouter la visée actuelle"
     icon: mdi:vector-polygon
     entity_category: config
     on_press:
@@ -508,21 +563,21 @@ button:
           }
       - script.execute: publish_zones
   - platform: template
-    name: "Zone de jeu retirer le dernier point"
+    name: "Zone autorisée retirer le dernier point"
     icon: mdi:undo
     entity_category: config
     on_press:
       - lambda: if (id(zone_n) > 0) id(zone_n) -= 1;
       - script.execute: publish_zones
   - platform: template
-    name: "Zone de jeu tout effacer"
+    name: "Zone autorisée tout effacer"
     icon: mdi:delete-outline
     entity_category: config
     on_press:
       - lambda: id(zone_n) = 0;
       - script.execute: publish_zones
   - platform: template
-    name: "Zone de jeu tracer le contour"
+    name: "Zone autorisée tracer le contour"
     icon: mdi:vector-polyline
     entity_category: config
     on_press:
@@ -532,6 +587,30 @@ button:
           id(trace_idx) = 0;
           id(trace_active) = true;
       - light.turn_on: laser
+
+  # ---- Emplacements de jeu : choisir le numéro, viser l'endroit, puis enregistrer ----
+  - platform: template
+    name: "Emplacement = visée actuelle"
+    icon: mdi:map-marker-plus
+    entity_category: config
+    on_press:
+      - lambda: |-
+          auto idx = id(spot_sel).active_index();
+          int i = idx.has_value() ? (int) *idx : 0;
+          id(spots)[2 * i] = roundf(id(cur_pan));
+          id(spots)[2 * i + 1] = std::min(roundf(id(cur_tilt)), -3.0f);
+          id(spot_mask) |= (1 << i);
+      - script.execute: publish_zones
+  - platform: template
+    name: "Emplacement effacer"
+    icon: mdi:map-marker-remove
+    entity_category: config
+    on_press:
+      - lambda: |-
+          auto idx = id(spot_sel).active_index();
+          int i = idx.has_value() ? (int) *idx : 0;
+          id(spot_mask) &= ~(1 << i);
+      - script.execute: publish_zones
 
   # ---- Zones interdites : choisir le numéro, viser un coin, puis A ou B ----
   - platform: template
@@ -606,9 +685,67 @@ script:
           id(calib_active) = false;
           id(trace_active) = false;
           id(play_start_ms) = millis();
-          id(wp_waiting) = false;
-          id(wp_hold_until) = 0;
-          id(mix_until_ms) = 0;
+
+          // Zone autorisée, pour y placer le centre du jeu
+          float rect[4] = {id(zone_pan_min).state, id(zone_pan_max).state, id(zone_tilt_min).state, id(zone_tilt_max).state};
+          const int zn = (id(zone_n) >= 3 && id(zone_n) <= 8) ? id(zone_n) : 0;
+          float pmin = std::min(rect[0], rect[1]), pmax = std::max(rect[0], rect[1]);
+          float tmin = std::min(rect[2], rect[3]), tmax = std::max(rect[2], rect[3]);
+          if (zn) {
+            pmin = pmax = id(zone_pts)[0];
+            tmin = tmax = id(zone_pts)[1];
+            for (int i = 1; i < zn; i++) {
+              pmin = std::min(pmin, id(zone_pts)[2 * i]);
+              pmax = std::max(pmax, id(zone_pts)[2 * i]);
+              tmin = std::min(tmin, id(zone_pts)[2 * i + 1]);
+              tmax = std::max(tmax, id(zone_pts)[2 * i + 1]);
+            }
+          }
+
+          // Où jouer : 0 centre de la zone, 1 au hasard, 2..5 emplacements, 6 visée actuelle
+          auto widx = id(where_sel).active_index();
+          int ou = widx.has_value() ? (int) *widx : 0;
+          float cp = (pmin + pmax) / 2, ct = (tmin + tmax) / 2;
+          if (ou == 1) {
+            float haut = std::min(tmax, -8.0f);
+            for (int essai = 0; essai < 40; essai++) {
+              float p = pmin + random_float() * (pmax - pmin);
+              float t = tmin + random_float() * std::max(haut - tmin, 0.0f);
+              if (proie::autorise(p, t, zn, id(zone_pts).data(), rect, id(forb_mask), id(forb_pts).data(), ${forbid_margin})) {
+                cp = p;
+                ct = t;
+                break;
+              }
+            }
+          } else if (ou >= 2 && ou <= 5 && (id(spot_mask) & (1 << (ou - 2)))) {
+            cp = id(spots)[2 * (ou - 2)];
+            ct = id(spots)[2 * (ou - 2) + 1];
+          } else if (ou == 6) {
+            cp = id(cur_pan);
+            ct = id(cur_tilt);
+          }
+          if (ct > -3.0f) ct = -3.0f;
+          float cx, cy;
+          proie::anglesVersSol(cp, ct, id(mount_height).state, cx, cy);
+          id(centre_x) = cx;
+          id(centre_y) = cy;
+
+          // Le moteur demande si un point au sol (relatif au centre) est autorisé
+          auto permis = [](float x, float y, void *) -> bool {
+            float X = id(centre_x) + x, Y = id(centre_y) + y;
+            if (Y < 0.03f) return false;
+            float p, t;
+            proie::solVersAngles(X, Y, id(mount_height).state, p, t);
+            if (p < ${mech_pan_min} || p > ${mech_pan_max} || t < ${mech_tilt_min} || t > ${mech_tilt_max}) return false;
+            float r[4] = {id(zone_pan_min).state, id(zone_pan_max).state, id(zone_tilt_min).state, id(zone_tilt_max).state};
+            const int n = (id(zone_n) >= 3 && id(zone_n) <= 8) ? id(zone_n) : 0;
+            return proie::autorise(p, t, n, id(zone_pts).data(), r, id(forb_mask), id(forb_pts).data(), ${forbid_margin});
+          };
+          auto alea = []() -> float { return random_float(); };
+          auto sidx = id(pattern).active_index();
+          int style = sidx.has_value() ? (int) *sidx : 0;
+          float intensite = id(play_intensity).state / 100.0f;
+          proie::moteur().demarrer(style, intensite, id(play_size).state / 2.0f, alea, permis, nullptr);
           id(play_active) = true;
       - light.turn_on: laser
   - id: stop_play
@@ -633,9 +770,9 @@ script:
       - lambda: |-
           if (id(zone_n) < 0 || id(zone_n) > 8) id(zone_n) = 0;
           std::string s;
-          if (id(zone_n) >= 3) s = "Jeu : polygone " + to_string(id(zone_n)) + " points";
-          else if (id(zone_n) > 0) s = "Jeu : rectangle (polygone incomplet, " + to_string(id(zone_n)) + "/3 points)";
-          else s = "Jeu : rectangle";
+          if (id(zone_n) >= 3) s = "Autorisée : polygone " + to_string(id(zone_n)) + " points";
+          else if (id(zone_n) > 0) s = "Autorisée : rectangle (polygone incomplet, " + to_string(id(zone_n)) + "/3 points)";
+          else s = "Autorisée : rectangle";
           s += " | Interdites :";
           bool any = false;
           for (int i = 0; i < 4; i++) {
@@ -644,6 +781,10 @@ script:
             else if (a || b) { s += " " + to_string(i + 1) + "(1 coin)"; any = true; }
           }
           if (!any) s += " aucune";
+          s += " | Emplacements :";
+          bool sp = false;
+          for (int i = 0; i < 4; i++) if (id(spot_mask) & (1 << i)) { s += " " + to_string(i + 1); sp = true; }
+          if (!sp) s += " aucun";
           id(zones_txt).publish_state(s);
 
 interval:
@@ -671,14 +812,7 @@ interval:
           }
 
           auto clampf = [](float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); };
-          // Onde triangulaire 0..1 de période 2*pi
-          auto tri = [](float x) {
-            float f = x / 6.2831853f;
-            f -= floorf(f);
-            return f < 0.5f ? 2.0f * f : 2.0f - 2.0f * f;
-          };
-
-          // --- Zone de jeu : polygone appris, sinon rectangle des réglages ---
+          // --- Zone autorisée : polygone appris, sinon rectangle des réglages ---
           const int zn = (id(zone_n) >= 3 && id(zone_n) <= 8) ? id(zone_n) : 0;
           float pmin, pmax, tmin, tmax;
           if (zn) {
@@ -697,27 +831,9 @@ interval:
             if (tmin > tmax) std::swap(tmin, tmax);
           }
           // Vrai si le laser a le droit d'éclairer ce point pendant un jeu
+          float rect[4] = {pmin, pmax, tmin, tmax};
           auto allowed = [&](float p, float t) {
-            if (p < pmin - 0.01f || p > pmax + 0.01f || t < tmin - 0.01f || t > tmax + 0.01f) return false;
-            if (zn) {
-              bool inside = false;
-              for (int i = 0, j = zn - 1; i < zn; j = i++) {
-                float pi = id(zone_pts)[2 * i], ti = id(zone_pts)[2 * i + 1];
-                float pj = id(zone_pts)[2 * j], tj = id(zone_pts)[2 * j + 1];
-                if (((ti > t) != (tj > t)) && (p < (pj - pi) * (t - ti) / (tj - ti) + pi)) inside = !inside;
-              }
-              if (!inside) return false;
-            }
-            for (int i = 0; i < 4; i++) {
-              if ((id(forb_mask) & (1 << i)) && (id(forb_mask) & (16 << i))) {
-                float a = id(forb_pts)[4 * i], b = id(forb_pts)[4 * i + 2];
-                float c = id(forb_pts)[4 * i + 1], d = id(forb_pts)[4 * i + 3];
-                const float m = ${forbid_margin};
-                if (p >= std::min(a, b) - m && p <= std::max(a, b) + m &&
-                    t >= std::min(c, d) - m && t <= std::max(c, d) + m) return false;
-              }
-            }
-            return true;
+            return proie::autorise(p, t, zn, id(zone_pts).data(), rect, id(forb_mask), id(forb_pts).data(), ${forbid_margin});
           };
 
           float tgt_pan = id(man_pan);
@@ -726,7 +842,7 @@ interval:
           bool gate = true;
 
           if (id(trace_active)) {
-            // --- Tracé du contour de la zone de jeu (2 tours), laser allumé ---
+            // --- Tracé du contour de la zone autorisée (2 tours), laser allumé ---
             const int n = zn ? zn : 4;
             const int k = id(trace_idx) % n;
             if (zn) {
@@ -751,86 +867,11 @@ interval:
               id(stop_play).execute();
               return;
             }
-
-            const float k = clampf(id(play_intensity).state / 100.0f, 0.1f, 1.0f);
-
-            // Mouvement choisi : 0 = Mix (change tout seul toutes les 15 à 40 s)
-            auto idx = id(pattern).active_index();
-            int pat = idx.has_value() ? (int) *idx : 0;
-            if (pat == 0) {
-              if (now >= id(mix_until_ms)) {
-                id(mix_pattern) = 1 + (int) (random_float() * 5.999f);
-                id(mix_until_ms) = now + 15000 + (uint32_t) (random_float() * 25000.0f);
-                id(wp_waiting) = false;
-                id(wp_hold_until) = 0;
-              }
-              pat = id(mix_pattern);
-            }
-
-            id(phase) += dt * (0.4f + 2.4f * k);
-            if (id(phase) > 6283.0f) id(phase) -= 6283.0f;
-            const float ph = id(phase);
-            float u = id(tgt_u), v = id(tgt_v);
+            // La proie vit au sol, en mètres ; on la suit avec les servos
+            proie::Sortie pr = proie::moteur().pas(dt);
+            proie::solVersAngles(id(centre_x) + pr.x, id(centre_y) + pr.y, id(mount_height).state, tgt_pan, tgt_tilt);
             speed = ${vmax};
-            auto to_pan = [&](float uu) { return pmin + uu * (pmax - pmin); };
-            auto to_tilt = [&](float vv) { return tmin + vv * (tmax - tmin); };
-
-            if (pat == 1 || pat == 2) {
-              // Points de passage : "Aléatoire" (1) et "Proie" (2).
-              // Chaque nouveau point est tiré dans une zone autorisée.
-              float du = to_pan(u) - id(cur_pan);
-              float dv = to_tilt(v) - id(cur_tilt);
-              bool reached = (du * du + dv * dv) < 2.0f;
-              if (reached && !id(wp_waiting)) {
-                id(wp_waiting) = true;
-                float pause;
-                if (pat == 1) pause = random_float() * 350.0f;
-                else pause = (250.0f + random_float() * 1500.0f) / (0.5f + k);
-                id(wp_hold_until) = now + (uint32_t) pause;
-              }
-              if (id(wp_waiting) && now >= id(wp_hold_until)) {
-                id(wp_waiting) = false;
-                // La proie détale (30 %) ou fait un petit bond hésitant
-                const bool dash = (pat == 1) || (random_float() < 0.3f);
-                for (int tries = 0; tries < 30; tries++) {
-                  float nu, nv;
-                  if (dash) {
-                    nu = random_float();
-                    nv = random_float();
-                  } else {
-                    nu = clampf(u + (random_float() - 0.5f) * 0.35f, 0.0f, 1.0f);
-                    nv = clampf(v + (random_float() - 0.5f) * 0.35f, 0.0f, 1.0f);
-                  }
-                  if (allowed(to_pan(nu), to_tilt(nv))) { u = nu; v = nv; break; }
-                }
-                if (pat == 1) id(wp_speed) = 40.0f + 280.0f * k;
-                else if (dash) id(wp_speed) = ${vmax};
-                else id(wp_speed) = 60.0f + 200.0f * k;
-              }
-              speed = id(wp_speed);
-            } else if (pat == 3) {
-              // Balayage gauche-droite, la hauteur dérive lentement
-              u = tri(ph * 0.6f);
-              v = 0.5f + 0.45f * sinf(ph * 0.13f);
-            } else if (pat == 4) {
-              // Cercle dont le rayon respire
-              float r = 0.28f + 0.18f * sinf(ph * 0.21f);
-              u = 0.5f + r * cosf(ph);
-              v = 0.5f + r * sinf(ph);
-            } else if (pat == 5) {
-              // Huit couché
-              u = 0.5f + 0.46f * sinf(ph);
-              v = 0.5f + 0.40f * sinf(2.0f * ph);
-            } else {
-              // Zigzag : allers-retours rapides qui montent et descendent
-              u = tri(ph * 1.1f);
-              v = tri(ph * 0.12f);
-            }
-
-            id(tgt_u) = u;
-            id(tgt_v) = v;
-            tgt_pan = to_pan(u);
-            tgt_tilt = to_tilt(v);
+            gate = pr.visible;
           } else {
             // Laser oublié allumé en manuel : extinction automatique
             float to = id(laser_timeout).state;
@@ -857,7 +898,7 @@ interval:
           id(cur_tilt) += dtl;
 
           // Pendant un jeu : faisceau coupé hors zone de jeu et en zone interdite
-          if (id(play_active)) gate = allowed(id(cur_pan), id(cur_tilt));
+          if (id(play_active)) gate = gate && allowed(id(cur_pan), id(cur_tilt));
           set_gate(gate);
 
           // Angle -> niveau servo (-1..1 = -90°..+90° autour du neutre)

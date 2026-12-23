@@ -9,13 +9,7 @@ static constexpr int SERVO_BITS = 14, LASER_BITS = 10;
 static constexpr uint32_t DETACH_MS = 600;  // signal coupé après l'arrêt : silence au repos
 
 static float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
-static float rnd() { return (float)(esp_random() & 0xFFFFFF) / 16777215.0f; }
-// Onde triangulaire 0..1 de période 2*pi
-static float tri(float x) {
-  float f = x / 6.2831853f;
-  f -= floorf(f);
-  return f < 0.5f ? 2.0f * f : 2.0f - 2.0f * f;
-}
+static float rnd() { return (float) (esp_random() & 0xFFFFFF) / 16777215.0f; }
 
 void Turret::begin() {
   ledcAttachChannel(PIN_PAN, 50, SERVO_BITS, 0);
@@ -25,7 +19,7 @@ void Turret::begin() {
   ledcWrite(PIN_TILT, 0);
   ledcWrite(PIN_LASER, 0);
   // Laser branché en direct sur la broche : courant maximal
-  gpio_set_drive_capability((gpio_num_t)PIN_LASER, GPIO_DRIVE_CAP_3);
+  gpio_set_drive_capability((gpio_num_t) PIN_LASER, GPIO_DRIVE_CAP_3);
   lastTick_ = millis();
 }
 
@@ -35,17 +29,71 @@ uint32_t Turret::remainingS() const {
   return el >= playDurMs_ ? 0 : (playDurMs_ - el) / 1000;
 }
 
-void Turret::startPlay(int pattern, int intensity, int durationMin) {
-  if (pattern < 0 || pattern >= N_PATTERNS) pattern = 1 + (int)(rnd() * 5.999f);
+bool Turret::playCenter(int where, float &pan, float &tilt) const {
+  if (play_) {  // pendant un jeu : le centre réellement utilisé
+    pan = centrePan_;
+    tilt = centreTilt_;
+    return true;
+  }
+  float pmin, pmax, tmin, tmax;
+  zoneBounds(pmin, pmax, tmin, tmax);
+  pan = (pmin + pmax) / 2;
+  tilt = (tmin + tmax) / 2;
+  if (where == WHERE_AIM) {
+    pan = curPan_;
+    tilt = curTilt_;
+  } else if (where >= 1 && where <= N_SPOTS && (cfg.spotMask & (1 << (where - 1)))) {
+    pan = cfg.spots[2 * (where - 1)];
+    tilt = cfg.spots[2 * (where - 1) + 1];
+  } else if (where == WHERE_RANDOM) {
+    return false;
+  }
+  if (tilt > -3.0f) tilt = -3.0f;  // jamais au-dessus de l'horizon
+  return true;
+}
+
+// Le moteur de proie demande : ce point au sol (relatif au centre du jeu) est-il autorisé ?
+bool Turret::permis(float x, float y, void *ctx) {
+  Turret *self = (Turret *) ctx;
+  float X = self->centreX_ + x, Y = self->centreY_ + y;
+  if (Y < 0.03f) return false;  // sous le meuble ou derrière lui
+  float p, t;
+  proie::solVersAngles(X, Y, cfg.height, p, t);
+  if (p < MECH_PAN_MIN || p > MECH_PAN_MAX || t < MECH_TILT_MIN || t > MECH_TILT_MAX) return false;
+  return self->allowed(p, t);
+}
+
+void Turret::startPlay(int style, int intensity, int durationMin, float surface, int where) {
+  if (style < 0 || style >= N_PATTERNS) style = (int) (rnd() * (N_PATTERNS - 0.001f));
   calib_ = false;
   trace_ = false;
-  playPattern_ = pattern;
-  playIntensity_ = constrain(intensity, 10, 100);
-  playDurMs_ = (uint32_t)constrain(durationMin, 1, 30) * 60000UL;
+  playPattern_ = style;
+  playDurMs_ = (uint32_t) constrain(durationMin, 1, 30) * 60000UL;
   playStartMs_ = millis();
-  wpWaiting_ = false;
-  wpHoldUntil_ = 0;
-  mixUntil_ = 0;
+
+  // Centre de la surface de jeu : choisi, ou tiré au hasard dans la zone autorisée
+  play_ = false;
+  float cp, ct;
+  if (!playCenter(where, cp, ct)) {
+    float pmin, pmax, tmin, tmax;
+    zoneBounds(pmin, pmax, tmin, tmax);
+    tmax = min(tmax, -8.0f);
+    for (int essai = 0; essai < 40; essai++) {
+      float p = pmin + rnd() * (pmax - pmin), t = tmin + rnd() * max(tmax - tmin, 0.0f);
+      if (allowed(p, t)) {
+        cp = p;
+        ct = t;
+        break;
+      }
+    }
+  }
+  centrePan_ = cp;
+  centreTilt_ = ct;
+  proie::anglesVersSol(cp, ct, cfg.height, centreX_, centreY_);
+  if (surface <= 0) surface = cfg.playSize;
+  surface = clampf(surface, 0.3f, 6.0f);
+  moteur_.demarrer(style, constrain(intensity, 10, 100) / 100.0f, surface / 2.0f, rnd, permis, this);
+
   play_ = true;
   setLaser(true);
 }
@@ -108,7 +156,6 @@ void Turret::zoneBounds(float &pmin, float &pmax, float &tmin, float &tmax) cons
   }
 }
 
-// Vrai si le laser a le droit d'éclairer ce point pendant un jeu
 bool Turret::allowed(float p, float t) const {
   float pmin, pmax, tmin, tmax;
   zoneBounds(pmin, pmax, tmin, tmax);
@@ -137,7 +184,7 @@ bool Turret::allowed(float p, float t) const {
 
 void Turret::writeLaser() {
   int duty = 0;
-  if (laserOn_ && gate_ && !calib_) duty = (int)((1 << LASER_BITS) - 1) * constrain(cfg.laserPower, 5, 100) / 100;
+  if (laserOn_ && gate_ && !calib_) duty = (int) ((1 << LASER_BITS) - 1) * constrain(cfg.laserPower, 5, 100) / 100;
   if (duty != dutyLaser_) {
     ledcWrite(PIN_LASER, duty);
     dutyLaser_ = duty;
@@ -157,7 +204,7 @@ void Turret::writeServos() {
   lp = clampf(lp, -1.0f, 1.0f);
   lt = clampf(lt, -1.0f, 1.0f);
   // Impulsion 0,5 à 2,5 ms sur une période de 20 ms
-  auto duty = [](float level) { return (int)((1500.0f + level * 1000.0f) / 20000.0f * ((1 << SERVO_BITS) - 1)); };
+  auto duty = [](float level) { return (int) ((1500.0f + level * 1000.0f) / 20000.0f * ((1 << SERVO_BITS) - 1)); };
   int dp = duty(lp), dt = duty(lt);
   if (dp != dutyPan_) {
     ledcWrite(PIN_PAN, dp);
@@ -197,17 +244,14 @@ void Turret::tick() {
     return;
   }
 
-  float pmin, pmax, tmin, tmax;
-  zoneBounds(pmin, pmax, tmin, tmax);
-  auto toPan = [&](float u) { return pmin + u * (pmax - pmin); };
-  auto toTilt = [&](float v) { return tmin + v * (tmax - tmin); };
-
   float tgtPan = manPan_, tgtTilt = manTilt_;
   float speed = 150.0f;  // °/s en manuel
   bool gate = true;
 
   if (trace_) {
     // Tracé du contour de la zone de jeu, deux tours
+    float pmin, pmax, tmin, tmax;
+    zoneBounds(pmin, pmax, tmin, tmax);
     const int zn = cfg.zoneN >= 3 ? cfg.zoneN : 0;
     const int n = zn ? zn : 4;
     const int k = traceIdx_ % n;
@@ -231,76 +275,12 @@ void Turret::tick() {
       stop();
       return;
     }
-    const float k = clampf(playIntensity_ / 100.0f, 0.1f, 1.0f);
-    int pat = playPattern_;
-    if (pat == 0) {
-      // Mix : change de motif tout seul toutes les 15 à 40 s
-      if (now >= mixUntil_) {
-        mixPattern_ = 1 + (int)(rnd() * 5.999f);
-        mixUntil_ = now + 15000 + (uint32_t)(rnd() * 25000.0f);
-        wpWaiting_ = false;
-        wpHoldUntil_ = 0;
-      }
-      pat = mixPattern_;
-    }
-    phase_ += dt * (0.4f + 2.4f * k);
-    if (phase_ > 6283.0f) phase_ -= 6283.0f;
-    const float ph = phase_;
-    float u = u_, v = v_;
+    // La proie vit au sol, en mètres ; on la suit avec les servos
+    proie::Sortie s = moteur_.pas(dt);
+    proie::solVersAngles(centreX_ + s.x, centreY_ + s.y, cfg.height, tgtPan, tgtTilt);
     speed = VMAX;
-
-    if (pat == 1 || pat == 2) {
-      // Points de passage : "Aléatoire" (1) et "Proie" (2), tirés en zone autorisée
-      float du = toPan(u) - curPan_, dv = toTilt(v) - curTilt_;
-      bool reached = (du * du + dv * dv) < 2.0f;
-      if (reached && !wpWaiting_) {
-        wpWaiting_ = true;
-        float pause = (pat == 1) ? rnd() * 350.0f : (250.0f + rnd() * 1500.0f) / (0.5f + k);
-        wpHoldUntil_ = now + (uint32_t)pause;
-      }
-      if (wpWaiting_ && now >= wpHoldUntil_) {
-        wpWaiting_ = false;
-        // La proie détale (30 %) ou fait un petit bond hésitant
-        const bool dash = (pat == 1) || (rnd() < 0.3f);
-        for (int tries = 0; tries < 30; tries++) {
-          float nu, nv;
-          if (dash) {
-            nu = rnd();
-            nv = rnd();
-          } else {
-            nu = clampf(u + (rnd() - 0.5f) * 0.35f, 0.0f, 1.0f);
-            nv = clampf(v + (rnd() - 0.5f) * 0.35f, 0.0f, 1.0f);
-          }
-          if (allowed(toPan(nu), toTilt(nv))) {
-            u = nu;
-            v = nv;
-            break;
-          }
-        }
-        if (pat == 1) wpSpeed_ = 40.0f + 280.0f * k;
-        else if (dash) wpSpeed_ = VMAX;
-        else wpSpeed_ = 60.0f + 200.0f * k;
-      }
-      speed = wpSpeed_;
-    } else if (pat == 3) {  // Balayage gauche-droite, la hauteur dérive lentement
-      u = tri(ph * 0.6f);
-      v = 0.5f + 0.45f * sinf(ph * 0.13f);
-    } else if (pat == 4) {  // Cercle dont le rayon respire
-      float r = 0.28f + 0.18f * sinf(ph * 0.21f);
-      u = 0.5f + r * cosf(ph);
-      v = 0.5f + r * sinf(ph);
-    } else if (pat == 5) {  // Huit couché
-      u = 0.5f + 0.46f * sinf(ph);
-      v = 0.5f + 0.40f * sinf(2.0f * ph);
-    } else {  // Zigzag
-      u = tri(ph * 1.1f);
-      v = tri(ph * 0.12f);
-    }
-    u_ = u;
-    v_ = v;
-    tgtPan = toPan(u);
-    tgtTilt = toTilt(v);
-  } else if (laserOn_ && cfg.laserTimeout > 0 && now - laserOnMs_ > (uint32_t)cfg.laserTimeout * 60000UL) {
+    gate = s.visible;
+  } else if (laserOn_ && cfg.laserTimeout > 0 && now - laserOnMs_ > (uint32_t) cfg.laserTimeout * 60000UL) {
     // Laser oublié allumé en manuel
     setLaser(false);
   }
@@ -308,7 +288,7 @@ void Turret::tick() {
   tgtPan = clampf(tgtPan, MECH_PAN_MIN, MECH_PAN_MAX);
   tgtTilt = clampf(tgtTilt, MECH_TILT_MIN, MECH_TILT_MAX);
 
-  // Déplacement en ligne droite à vitesse limitée
+  // Déplacement en ligne droite à vitesse angulaire limitée
   float dp = tgtPan - curPan_, dtl = tgtTilt - curTilt_;
   float dist = sqrtf(dp * dp + dtl * dtl);
   float step = speed * dt;
@@ -319,8 +299,8 @@ void Turret::tick() {
   curPan_ += dp;
   curTilt_ += dtl;
 
-  // Pendant un jeu : faisceau coupé hors zone de jeu et en zone interdite
-  if (play_) gate = allowed(curPan_, curTilt_);
+  // Pendant un jeu : faisceau coupé quand la proie se cache, hors zone de jeu et en zone interdite
+  if (play_) gate = gate && allowed(curPan_, curTilt_);
   gate_ = gate;
   writeLaser();
   writeServos();
