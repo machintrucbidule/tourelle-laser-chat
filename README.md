@@ -26,7 +26,7 @@ Contenu du dépôt :
 Pan-tilt classique, **entièrement au-dessus du meuble** : rien ne descend devant la dernière étagère.
 Cinq pièces imprimées, aucun petit cache.
 
-- **Socle** de 46 × 48 mm, haut de 31 mm, posé au ras du bord avant du meuble. Le servo de pan y est debout dans
+- **Socle** de 51 × 52 mm, haut de 31 mm, posé au ras du bord avant du meuble. Le servo de pan y est debout dans
   un **caisson** ajusté autour de son boîtier, qui encaisse le couple de rotation. La carte est juste derrière.
 - Un **nez rond** dépasse du bord de 19,5 mm, au niveau du socle. C'est lui qui permet au faisceau d'atteindre le
   sol sur les côtés.
@@ -39,9 +39,13 @@ Cinq pièces imprimées, aucun petit cache.
   gauche et sous la barre ; rien de face.
 - Dessous du socle plat (à coller), plus **deux trous ø4,4** dans le fond pour le visser.
 
-> **La tourelle ne tient pas debout toute seule.** Avec ce socle compact, son centre de gravité est environ 2 mm
-> en avant du bord du meuble : non fixée, elle bascule vers l'avant. Elle doit être collée ou vissée avant d'être
-> lâchée. Pour qu'elle tienne sans fixation, il faudrait environ 30 mm de profondeur en plus ou 15 g de lest à l'arrière.
+- **Lest** : six écrous M8 standard (4,4 g pièce, 26 g en tout), trois empilés dans chaque coin arrière du socle,
+  retenus par le couvercle.
+
+> **Stabilité** : avec ses six écrous, la tourelle tient posée sans fixation, avec une marge estimée à environ 2,5
+> contre le basculement (2,3 avec un MG90S en tilt). C'est un calcul à la main, pas un essai. Une poussée de 25 à
+> 35 g sur l'avant de la tête suffit encore à la faire basculer : un coup de patte peut la faire tomber. Colle-la
+> ou visse-la en seconde sécurité. **Sans les écrous, elle bascule toute seule.**
 
 Faisceau : il passe à la verticale (−90°) à tous les angles de pan, vérifié par tracé de rayon sur le modèle.
 Tête tournée à ±90°, le bord du faisceau passe à **3,5 mm devant la face du meuble** : un plateau ou une porte
@@ -56,8 +60,9 @@ qui déborde de plus que ça le coupera dans cette position.
 | 1 | Module laser rouge 650 nm, tête cuivre ø6 × 10,5 mm, 3 V | Celui de l'annonce. Classe 3R (~5 mW), voir § 9 |
 | 3 | Inserts laiton M3 à poser à chaud, ~4,6 mm de diamètre extérieur, 4 à 5,7 mm de long | Fermeture de la tête (alésages ø4,1, paramètre 4,0 à 4,6) |
 | 3 | Vis M3 × 8 à tête cylindrique six pans creux | Fermeture de la tête, clé de 2,5 mm |
-| – | Adhésif double face au choix, **ou** 2 vis à bois à tête ronde ø3,5–4 mm | Fixation sous le socle. **Obligatoire** : sans elle la tourelle bascule |
-| – | Fil souple 28–30 AWG (~40 cm), gaine thermo 1,5–2 mm | Rallonge des deux fils du laser à 18,5 cm |
+| 6 | Écrous hexagonaux M8 standard (13 mm sur plats, 6,5 mm d'épaisseur, ~4,4 g) | Lest, 3 par coin arrière. **Indispensables** |
+| – | Adhésif double face au choix, **ou** 2 vis à bois à tête ronde ø3,5–4 mm | Seconde sécurité sous le socle, conseillée |
+| – | Fil souple 28–30 AWG (~40 cm), gaine thermo 1,5–2 mm | Rallonge des deux fils du laser à 19 cm |
 | 1 | Chargeur USB 5 V 2 A + câble USB-C | Un port USB de box/TV est trop faible pour les servos |
 | ~48 g | PLA anthracite, dont la coque haute de la tête en terracotta | |
 
@@ -103,9 +108,9 @@ USB-C ── ESP32-C6 Super Mini
 
   | Fil | Longueur |
   |---|---|
-  | Servo de pan | 8 cm |
-  | Servo de tilt | 17 cm |
-  | Laser (les deux fils, à rallonger) | 18,5 cm |
+  | Servo de pan | 8,5 cm |
+  | Servo de tilt | 17,5 cm |
+  | Laser (les deux fils, à rallonger) | 19 cm |
 
   Il n'y a pas de réserve dans le socle : pas de longueur en trop. Ces longueurs ne sont pas vérifiées sur un
   montage réel ; dans le doute, coupe 1 cm plus long.
@@ -122,17 +127,17 @@ Cinq pièces, sans supports dans l'orientation du 3MF. PLA, buse 0,4, couches 0,
 
 | Pièce | Rôle |
 |---|---|
-| Socle | Caisson du servo de pan, carte, puits des fils, rebords du couvercle |
+| Socle | Caisson du servo de pan, carte, puits des fils, logements du lest, rebords du couvercle |
 | Couvercle coulissant | Ferme tout le dessus du socle ; se glisse par l'arrière |
 | Fourche | Barre, deux bras, fente et gorge pour les fils, cône du pivot gauche |
 | Tête, coque basse | Servo de tilt, laser, gorge du pivot |
 | Tête, coque haute | Ferme la tête et pince le laser (3 vis M3 dans des inserts) |
 
-Encombrement du socle, 46 × 48 × 31 mm :
+Encombrement du socle, 51 × 52 × 31 mm :
 
-- **Largeur 46** : carte 18, deux clips 4,5, deux bossages de vis 18,8, deux parois 3,6, environ 1 de jeu.
-- **Profondeur 48** : caisson jusqu'à 17 mm derrière le bord, 4 pour la butée de la carte et les fils, carte 23,5,
-  2 de jeu et de paroi arrière.
+- **Largeur 51** : la carte, deux parois de 1 mm et les deux logements d'écrous (13,5 × 15,6 mm chacun).
+- **Profondeur 52** : caisson jusqu'à 17 mm derrière le bord, 4 pour la butée de la carte et les fils, carte 23,5,
+  le reste pour reculer les écrous et la paroi arrière.
 - **Hauteur 31** : fond 1,2, caisson 18,8 (un MG90S fait 18,5 sous ses oreilles), oreilles 2,5, haut du servo 8,3,
   0,3 sous la fourche.
 
@@ -159,7 +164,10 @@ Ajustements **non vérifiés**, à essayer sur la première impression :
 - pincement du laser entre les deux coques : alésage ø6,0, réglable de 5,9 à 6,4 ;
 - taille réelle des inserts, et tenue des trois bossages à la chaleur (parois de 1,3 à 1,5 mm au plus fin) ;
 - MG90S : ajusté d'après ses cotes publiées, pas modélisé à part ;
-- clips de la carte (PCB de 18 mm de large).
+- clips de la carte (PCB de 18 mm de large), présents seulement sur sa moitié avant : rien n'appuie sur l'arrière ;
+- logements du lest : 0,25 mm de jeu par côté pour un écrou de 13,0 mm ; un écrou de plus de 13,4 mm sur plats
+  n'entre pas. Trois écrous de 6,8 mm (maximum de la norme) tiennent encore en hauteur ;
+- couvercle sans rebord sur les 16 derniers millimètres de chaque coin arrière.
 
 ## 5. Firmware
 
@@ -296,10 +304,11 @@ aucun fil à enfiler, tout se pousse dans des fentes ouvertes.
 13. **Palonnier de tilt** : coupe un palonnier simple à 12 mm de son centre. Tête à 45° vers le bas (trait gravé sur
     son flanc gauche pointé vers le haut du bras gauche), enfile-le par l'extérieur du bras droit et visse la petite
     vis au centre : c'est elle qui empêche la tête de ressortir.
-14. **Vérifie et ferme** : tourne la fourche de 90° de chaque côté et incline la tête de haut en bas, rien ne doit se
-    tendre ni frotter. Glisse le couvercle par l'arrière jusqu'en butée.
+14. **Vérifie, leste et ferme** : tourne la fourche de 90° de chaque côté et incline la tête de haut en bas, rien
+    ne doit se tendre ni frotter. Pose trois écrous M8 à plat dans chaque logement des coins arrière, puis glisse
+    le couvercle par l'arrière jusqu'en butée.
 15. **Sur le meuble** : bord avant du socle au ras du chant, seul le nez rond dépasse. Colle sous le socle, ou visse
-    par les deux trous du fond, couvercle tiré vers l'arrière. **Ne la lâche pas avant qu'elle soit fixée.**
+    par les deux trous du fond (à 27,5 mm du bord du meuble), couvercle tiré vers l'arrière.
 
 ## 7. Calibration et réglages (dans Home Assistant)
 
@@ -390,8 +399,9 @@ Aussi `esphome.tourelle_laser_arreter_jeu` et `esphome.tourelle_laser_viser` (`p
   réglages qui sont censés le faire. Garde **Zone tilt haut** sous l'horizontale, exclue les zones où
   des yeux peuvent se trouver (canapé, lit, surfaces réfléchissantes : miroir, vitre, écran, carrelage brillant),
   et ne regarde jamais dans le faisceau. La luminosité se baisse depuis la lumière « Laser ».
-- **Chute** : non fixée, la tourelle bascule vers l'avant et tombe du meuble. Elle doit être collée ou vissée
-  avant d'être lâchée. Un chat qui grimpe sur le meuble peut quand même la pousser ou l'arracher.
+- **Chute** : la tourelle tient posée grâce à ses six écrous de lest, avec une marge estimée et non essayée.
+  Une poussée légère sur la tête suffit à la faire basculer : colle-la ou visse-la. Un chat qui grimpe sur le
+  meuble peut quand même la pousser ou l'arracher.
 - **Chat** : finis les sessions sur quelque chose d'attrapable (jouet, friandise), un point insaisissable frustre.
   Une automatisation peut déclencher le distributeur de friandises quand l'interrupteur « Jeu » repasse à off.
 
