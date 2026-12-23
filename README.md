@@ -154,12 +154,19 @@ Pas besoin de domotique : la tourelle sert elle-même son interface.
 
 **Installation (une seule fois, par USB)**
 
+**Le plus simple, sous Windows** : installe [PlatformIO Core](https://platformio.org/install/cli), branche la carte
+en USB, puis double-clique sur `firmware/autonome/flasher.cmd`. Il trouve PlatformIO tout seul, compile et
+téléverse. Depuis un terminal : `.\flasher`, ou `.\flasher COM11` pour imposer un port.
+
+Le détail, si tu préfères les commandes ou si ça coince :
+
 1. Installe [PlatformIO Core](https://platformio.org/install/cli) avec son script d'installation.
    **Le script n'ajoute pas `pio` au PATH** : sous Windows, l'exécutable est dans
    `%USERPROFILE%\.platformio\penv\Scripts\pio.exe` (sous Linux et macOS : `~/.platformio/penv/bin/pio`).
    Soit tu l'appelles par ce chemin complet, soit tu ajoutes ce dossier à ton PATH.
 2. Branche la carte avec un câble USB **qui transporte les données** (beaucoup de câbles ne font que la charge).
-3. Vérifie qu'elle est vue : un port « USB JTAG/serial debug unit » doit apparaître.
+3. Vérifie qu'elle est vue : un port « Périphérique série USB » (ou « USB JTAG/serial debug unit »), avec un
+   identifiant `VID:PID=303A:1001`, doit apparaître.
 
    ```powershell
    & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" device list
