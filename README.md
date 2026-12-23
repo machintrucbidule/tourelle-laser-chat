@@ -177,13 +177,13 @@ Ajustements **non vérifiés**, à essayer sur la première impression :
 - **mou des fils dans le puits** pendant le pan de ±90° : calculé, pas simulé. C'est le premier point à essayer ;
 - tenue des fils derrière les deux ailettes du bras et sous les deux languettes de la barre, et passage par la
   fente avant de 1,6 mm ;
-- **hauteur du palonnier de pan** : le modèle suppose le dessus du bras du palonnier à 4,9 mm au-dessus du bord du
+- **hauteur du palonnier de pan** : le dessus du bras du palonnier est à 5,9 mm (mesuré) au-dessus du bord du
   socle, palonnier enfoncé à fond sur le servo (paramètre `horn_above_rim`). Si c'est plus bas de plus de 0,6 mm,
   la barre touche le socle avant de serrer ;
 - le modèle suppose aussi que le moyeu affleure le dessus du bras côté vis ; s'il dépasse de plus de 0,3 mm, le bras
   n'atteint pas les faces de serrage ;
-- la tête de la vis de pan appuie sur un rebord de 0,8 mm : il casse si on serre trop. La vis perd 0,8 mm de prise
-  dans l'axe (environ 3 mm restants avec une vis de 5 mm) ;
+- la tête de la vis de pan appuie sur un rebord de 1,0 mm : il casse si on serre trop. La vis perd 1,0 mm de prise
+  dans l'axe (environ 2,8 mm restants avec une vis de 5 mm) ;
 - serrage des nervures du tilt sur de vrais palonniers ;
 - servo de pan tenu vers le bas par une seule vis (oreille arrière) : tirer la tête vers le haut soulève son avant,
   et le jeu du caisson (0,2 mm par côté, réglable) peut le laisser vibrer ;
