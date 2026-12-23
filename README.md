@@ -161,10 +161,15 @@ Passages de fils, pour cinq fils de 1,5 mm au plus (8,8 mm² de fil), tous au mo
 | Rainure du dessus de la barre | 22,9 mm² (18,4 sous une languette) |
 | Descente dans le puits | 23,5 mm² |
 
-Palonniers : les deux axes prennent un **palonnier à un bras, entier**. Cotes relevées sur photo d'un palonnier de
-19,6 mm : moyeu ø7,0, bras de 5,9 mm près du moyeu à 4,9 mm au bout, 16,1 mm du centre au bout. Les empreintes
-sont plus larges (7,3 à 5,7 mm, 17,8 mm de long) avec deux nervures par paroi qui pincent le bras : elles acceptent
-un bras de 0,2 mm plus étroit à 1,0 mm plus large que celui mesuré, et jusqu'à 17,5 mm du centre au bout.
+Palonniers : les deux axes prennent un **palonnier à un bras, entier**. Cotes mesurées : moyeu ø7,08, bras de 5,95 mm
+près du moyeu à 4,9 mm au bout, 19,6 mm de long en tout, bras épais de 1,65 mm, moyeu haut de 3,91 mm.
+
+- **Tilt** : empreinte dans le flanc du bras droit, avec deux nervures par paroi qui pincent le bras.
+- **Pan** : empreinte sous la barre. Le palonnier se monte d'abord sur le servo, la fourche se pose par-dessus, et
+  la vis du palonnier traverse la barre : en serrant, le bras se coince entre quatre faces inclinées, quelle que
+  soit sa largeur réelle (0,3 mm de plus ou de moins le fait simplement asseoir 0,25 mm plus bas ou plus haut).
+  La fourche ne repose plus sur le socle : elle reste environ 0,6 mm au-dessus, pour ne pas frotter.
+
 Un palonnier à deux bras ne tient pas sur l'axe de pan : son second bras buterait dans le pied du bras gauche.
 
 Ajustements **non vérifiés**, à essayer sur la première impression :
@@ -172,8 +177,14 @@ Ajustements **non vérifiés**, à essayer sur la première impression :
 - **mou des fils dans le puits** pendant le pan de ±90° : calculé, pas simulé. C'est le premier point à essayer ;
 - tenue des fils derrière les deux ailettes du bras et sous les deux languettes de la barre, et passage par la
   fente avant de 1,6 mm ;
-- serrage des nervures sur de vrais palonniers ; épaisseur du palonnier non mesurée (empreintes de 3,3 mm en pan,
-  4,3 mm en tilt) ;
+- **hauteur du palonnier de pan** : le modèle suppose le dessus du bras du palonnier à 4,9 mm au-dessus du bord du
+  socle, palonnier enfoncé à fond sur le servo (paramètre `horn_above_rim`). Si c'est plus bas de plus de 0,6 mm,
+  la barre touche le socle avant de serrer ;
+- le modèle suppose aussi que le moyeu affleure le dessus du bras côté vis ; s'il dépasse de plus de 0,3 mm, le bras
+  n'atteint pas les faces de serrage ;
+- la tête de la vis de pan appuie sur un rebord de 0,8 mm : il casse si on serre trop. La vis perd 0,8 mm de prise
+  dans l'axe (environ 3 mm restants avec une vis de 5 mm) ;
+- serrage des nervures du tilt sur de vrais palonniers ;
 - servo de pan tenu vers le bas par une seule vis (oreille arrière) : tirer la tête vers le haut soulève son avant,
   et le jeu du caisson (0,2 mm par côté, réglable) peut le laisser vibrer ;
 - cône du pivot gauche et sa gorge (0,2 mm de jeu) ;
@@ -320,10 +331,12 @@ aucun fil à enfiler, tout se pousse dans des fentes ouvertes.
     l'avant du plateau rond (celle du repère), jusqu'au trou carré. Couche-les dans la rainure du dessus de la
     barre : vers la gauche, puis vers l'arrière le long du bras gauche, sous les deux languettes, la nappe du servo
     à plat au fond. Ils ressortent derrière le bras gauche. Garde 2 cm de mou sous le trou carré, vers le socle.
-11. **Fourche sur le socle** : les fils descendent dans le nez rond, à gauche du servo. Pose la fourche, sa fente avant
-    au-dessus de l'encoche du nez. Palonnier à un bras dans son empreinte, bras vers la droite, pincé entre les
-    nervures, puis la petite vis au centre. Desserre d'un quart de tour si elle frotte. À faire **avant** de monter
-    la tête : la vis n'est plus accessible ensuite.
+11. **Palonnier de pan, puis la fourche** : pousse un palonnier à un bras à fond sur l'axe du servo de pan, bras vers
+    la droite (vu de derrière, servo au neutre). Les fils descendent dans le nez rond, à gauche du servo. Pose la
+    fourche par-dessus : l'empreinte de son dessous coiffe le palonnier, sa fente avant au-dessus de l'encoche du
+    nez. Visse la petite vis du servo par le trou du dessus de la barre : elle perce une fine peau de plastique,
+    puis entre dans l'axe. Serre jusqu'à ce que la fourche ne bouge plus sur le palonnier, **sans forcer**. Elle
+    reste à environ 0,6 mm du socle et ne doit pas le toucher en tournant.
 12. **Tête dans la fourche** : derrière le bras gauche, remonte les fils dans la rainure ouverte de son flanc
     extérieur, un à un derrière les deux ailettes, jusqu'au trou du pivot. Tiens la tête penchée à 45° vers le bas
     et descends-la tout droit : à gauche sa gorge coiffe le cône du bras, à droite l'axe du servo descend dans la fente.
