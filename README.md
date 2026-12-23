@@ -1,7 +1,7 @@
 # Tourelle laser pour chat
 
 Tourelle pan/tilt posée en haut d'un meuble (~2 m) pour faire jouer un chat avec un point laser.
-ESP32-C6 Super Mini, deux micro-servos, un module laser, cinq pièces imprimées.
+ESP32-C6 Super Mini, deux micro-servos, un module laser, sept pièces imprimées.
 
 Deux firmwares au choix, pour le même matériel :
 
@@ -12,7 +12,7 @@ Deux firmwares au choix, pour le même matériel :
 
 Contenu du dépôt :
 
-- [impression/](impression/) : les cinq pièces à imprimer, un STL par pièce, déjà orientées pour le plateau
+- [impression/](impression/) : les sept pièces à imprimer, un STL par pièce, déjà orientées pour le plateau
 - [firmware/autonome](firmware/autonome) : firmware autonome (Arduino + PlatformIO)
 - [firmware/esphome](firmware/esphome) : configuration ESPHome
 - [.github/workflows](.github/workflows) : compilation et publication des versions du firmware autonome
@@ -24,7 +24,7 @@ Contenu du dépôt :
 ## 1. Principe
 
 Pan-tilt classique, **entièrement au-dessus du meuble** : rien ne descend devant la dernière étagère.
-Cinq pièces imprimées, aucun petit cache.
+Sept pièces imprimées : cinq pour la tourelle, plus deux coques qui se clipsent sur les bras de la fourche.
 
 - **Socle** de 51,7 × 52 mm, haut de 31 mm, posé au ras du bord avant du meuble. Le servo de pan y est debout dans
   un **caisson** ajusté autour de son boîtier, qui encaisse le couple de rotation. La carte est juste derrière.
@@ -129,8 +129,8 @@ USB-C ── ESP32-C6 Super Mini
 
 ## 4. Impression
 
-Cinq pièces, un fichier STL chacune dans `impression/`, déjà posées sur leur face d'impression : glisse les cinq
-dans le slicer et laisse-le les disposer. PLA, buse 0,4, couches 0,2, environ 48 g.
+Sept pièces, un fichier STL chacune dans `impression/`, déjà posées sur leur face d'impression : glisse les sept
+dans le slicer et laisse-le les disposer. PLA, buse 0,4, couches 0,2, environ 57 g.
 
 **Supports** : les pièces sont dessinées pour s'en passer, mais ce n'est pas vérifié par un tranchage. L'outil de
 conception avait d'ailleurs activé les supports sur le socle, la fourche et les deux coques de la tête. Regarde
@@ -143,6 +143,8 @@ l'aperçu des surplombs après tranchage et active les supports (automatiques, e
 | Fourche | Barre, deux bras, rainures ouvertes pour les fils, cône du pivot gauche, empreintes des palonniers |
 | Tête, coque basse | Servo de tilt, laser, gorge du pivot |
 | Tête, coque haute | Ferme la tête et pince le laser (3 vis M3 dans des inserts) |
+| Coque du bras gauche | Cache la rainure des fils, le pivot et la fente du haut du bras. Clipsée, 9,4 × 33 × 37,3 mm |
+| Coque du bras droit | Cache le palonnier de tilt et sa vis. Clipsée, se retire à la main, 8,4 × 33 × 37,3 mm |
 
 Encombrement du socle, 51,7 × 52 × 31 mm :
 
@@ -179,6 +181,9 @@ Un palonnier à deux bras ne tient pas sur l'axe de pan : son second bras butera
 Ajustements **non vérifiés**, à essayer sur la première impression :
 
 - **mou des fils dans le puits** pendant le pan de ±90° : calculé, pas simulé. C'est le premier point à essayer ;
+- **coques des bras** : elles tiennent par deux bourrelets de 0,3 mm qui s'engagent dans de petites encoches des
+  bords avant et arrière de chaque bras (paramètre `bead`). Elles peuvent être dures à poser, lâches, ou se fendre ;
+  la coque gauche laisse 2 mm pour les fils au niveau du pivot, des fils raides peuvent la repousser ;
 - **lèvre à ressort du palonnier de pan** : paroi de 0,8 mm qui fléchit de 0,4 mm au passage ; elle peut être trop
   raide, trop lâche ou casser, et le PLA se détend avec le temps (paramètre `lip_press`) ;
 - **hauteur du palonnier de pan** : le modèle retient 4,6 mm au-dessus du bord du socle une fois la vis serrée
@@ -348,11 +353,14 @@ aucun fil à enfiler, tout se pousse dans des fentes ouvertes.
 13. **Palonnier de tilt** : un palonnier à un bras, entier. Tête à 45° vers le bas (trait gravé sur son flanc gauche
     pointé vers le haut du bras gauche), enfile-le par l'extérieur du bras droit, moyeu poussé à fond sur l'axe,
     bras vers le bas dans l'empreinte. Visse la petite vis au centre : le bout du bras ne doit pas se soulever.
-14. **Vérifie, leste et ferme** : tourne la fourche de 90° de chaque côté et incline la tête de haut en bas, rien
+14. **Coques des bras** : pousse chaque coque sur son bras par l'extérieur jusqu'au clic des deux bourrelets. La
+    gauche, plus épaisse, passe par-dessus les fils sans les pincer. Elles se retirent en glissant un ongle sous
+    leur bord inférieur.
+15. **Vérifie, leste et ferme** : tourne la fourche de 90° de chaque côté et incline la tête de haut en bas, rien
     ne doit se tendre ni frotter. Pose trois écrous M8 dans chaque coin arrière : à plat, un par un, un plat tourné vers
     la carte, poussés jusqu'au fond contre la lame-ressort. Glisse ensuite le couvercle par l'arrière jusqu'en
     butée. Les écrous se mettent **avant** de coller le socle.
-15. **Sur le meuble** : bord avant du socle au ras du chant, seul le nez rond dépasse. Colle sous le socle, ou visse
+16. **Sur le meuble** : bord avant du socle au ras du chant, seul le nez rond dépasse. Colle sous le socle, ou visse
     par les deux trous du fond (à 27,5 mm du bord du meuble), couvercle tiré vers l'arrière.
 
 ## 7. Calibration et réglages (dans Home Assistant)
