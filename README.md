@@ -171,10 +171,12 @@ de l'axe du servo commence environ 1,6 mm sous le dessus du palonnier.
 - **Tilt** : empreinte dans le flanc du bras droit, nervures qui pincent le bras, vis courte (5 mm) directement sur
   le palonnier. Dimensionnée pour un **MG90S** : boîtier dépassant de 1,4 mm du flanc de la tête, axe à 5,69 mm.
   Pour un SG90, paramètres `tilt_boss_proud` 2,4 et `tilt_shaft_proud` 6,8.
-- **Pan** : empreinte sous la barre. Le palonnier s'y clipse (deux rampes sous son bord arrière, une lèvre à ressort
-  sous son bord avant) et y reste, fourche retournée. Une **vis longue de 8 mm sous tête** traverse la barre et serre
-  le tout sur l'axe ; sa tête appuie sur 1,2 mm de plastique. Prise estimée dans l'axe : environ 3,7 mm.
-  La fourche reste à environ 1 mm du socle.
+- **Pan** : empreinte sous la barre. Le palonnier s'y pousse droit par le dessous et se clipse entre deux doigts à
+  ressort identiques, un de chaque côté du bras. Il s'assoit sur des faces inclinées à 45° construites couche par
+  couche : un cône autour de la vis pour le moyeu, un vé près du bout pour le bras. Aucune surface pontée ne le
+  touche, pour que la fourche reste d'aplomb. Une **vis longue de 8 mm sous tête** traverse la barre et serre le tout
+  sur l'axe ; sa tête appuie sur 1,0 mm de plastique. Prise estimée dans l'axe : environ 3,5 mm.
+  La fourche reste à environ 0,9 mm du socle (palonnier supposé à 5,2 mm au-dessus du bord du socle, vis serrée).
 
 Un palonnier à deux bras ne tient pas sur l'axe de pan : son second bras buterait dans le pied du bras gauche.
 
@@ -184,14 +186,16 @@ Ajustements **non vérifiés**, à essayer sur la première impression :
 - **coques des bras** : elles tiennent par deux bourrelets de 0,3 mm qui s'engagent dans de petites encoches des
   bords avant et arrière de chaque bras (paramètre `bead`). Elles peuvent être dures à poser, lâches, ou se fendre ;
   la coque gauche laisse 2 mm pour les fils au niveau du pivot, des fils raides peuvent la repousser ;
-- **lèvre à ressort du palonnier de pan** : paroi de 0,8 mm qui fléchit de 0,4 mm au passage ; elle peut être trop
-  raide, trop lâche ou casser, et le PLA se détend avec le temps (paramètre `lip_press`) ;
-- **hauteur du palonnier de pan** : le modèle retient 4,6 mm au-dessus du bord du socle une fois la vis serrée
-  (calculé pour un MG90S), alors que 5,9 mm ont été mesurés palonnier poussé à la main. S'il reste plus haut, le jeu
-  au-dessus du socle grandit simplement ; s'il descend de plus de 1 mm, la barre touche le socle ;
-- plafond de l'empreinte de pan : un pont d'environ 9 mm, dont l'affaissement abaisse un peu l'assise ;
-- rainure de la barre sans languette : une nappe raide pourrait remonter sous la tête ;
-- la tête de la vis de pan appuie sur un rebord de 1,2 mm : il casse si on serre trop ;
+- **doigts à ressort du palonnier de pan** : 0,8 mm d'épaisseur, ils s'écartent de 0,35 mm au passage ; non essayés,
+  et le PLA se détend avec le temps ;
+- **assiette de la fourche** : le cône et le vé fixent tous deux la hauteur, d'après le moyeu (7,08) et la largeur du
+  bras mesurés ; 0,1 mm d'écart entre eux pencherait la fourche d'environ 0,4 mm d'un côté ;
+- **hauteur du palonnier de pan** : 5,2 mm au-dessus du bord du socle, déduite de jeux mesurés de 2,5 et 1,0 mm ;
+  si le palonnier se place plus haut ou plus bas, le jeu au-dessus du socle varie d'autant ;
+- plafond de l'empreinte de pan : un pont de 12,9 mm qui passe 0,9 mm au-dessus du palonnier ; une impression
+  médiocre pourrait le faire descendre jusqu'à lui ;
+- rainure de la barre : deux languettes laissent 3,4 mm d'ouverture ; à voir si elles suffisent pour une nappe raide ;
+- la tête de la vis de pan appuie sur un rebord de 1,0 mm : il casse si on serre trop ;
 - cotes du MG90S tirées de deux mesures et d'une valeur publiée ;
 - servo de pan tenu vers le bas par une seule vis (oreille arrière) : tirer la tête vers le haut soulève son avant,
   et le jeu du caisson (0,2 mm par côté, réglable) peut le laisser vibrer ;
@@ -338,14 +342,15 @@ aucun fil à enfiler, tout se pousse dans des fentes ouvertes.
 10. **Fils sur la fourche** : tiens la fourche au-dessus du socle. Passe les fils par l'encoche à l'avant gauche du
     plateau rond, jusqu'au trou carré : la nappe du servo entre entière, sur la tranche, puis les deux fils du
     laser. Couche-les dans la rainure du dessus de la barre, vers la gauche puis vers l'arrière le long du bras
-    gauche : ils reposent au fond par leur poids. Garde 2 cm de mou sous le trou carré, vers le socle.
-11. **Palonnier de pan, puis la fourche** : fourche retournée, présente un palonnier à un bras dans l'empreinte du
-    dessous, bras vers le bras droit de la fourche, côté plat (celui de la vis) contre le fond. Engage son bord
-    arrière sous les deux petites rampes, puis appuie sur le bord avant jusqu'au clic : il ne doit ni tomber ni
-    bouger. Pose la fourche sur l'axe du servo de pan (servo au neutre, fourche droit devant, repère avant au-dessus
-    de celui du nez). Visse par le trou du dessus une **vis longue (8 mm sous tête)** : elle perce une fine peau de
-    plastique, traverse le palonnier et prend dans l'axe. Serre jusqu'au blocage, **sans forcer**. La fourche reste
-    à environ 1 mm du socle et ne doit pas le toucher en tournant. À faire **avant** de monter la tête.
+    gauche : la nappe descend sur la tranche par l'ouverture de 3,4 mm à côté du bras, puis se couche à plat sous
+    les deux languettes. Garde 2 cm de mou sous le trou carré, vers le socle.
+11. **Palonnier de pan, puis la fourche** : fourche retournée, pousse un palonnier à un bras droit dans l'empreinte du
+    dessous, bras vers le bras droit de la fourche, côté plat (celui de la vis) vers le fond, jusqu'au clic des deux
+    doigts. Il ne doit ni tomber ni bouger. Pose la fourche sur l'axe du servo de pan (servo au neutre, fourche droit
+    devant, repère avant au-dessus de celui du nez). Visse par le trou du dessus une **vis longue (8 mm sous tête)** :
+    elle perce une fine peau de plastique, traverse le palonnier et prend dans l'axe. Serre jusqu'au blocage, **sans
+    forcer**. La fourche doit rester à environ 1 mm du socle, d'aplomb, sans le toucher en tournant.
+    À faire **avant** de monter la tête.
 12. **Tête dans la fourche** : derrière le bras gauche, remonte les fils dans la rainure ouverte de son flanc
     extérieur jusqu'au trou du pivot, la nappe sur la tranche derrière l'ailette. Tiens la tête penchée à 45° vers
     le bas et descends-la tout droit : à gauche sa gorge coiffe le cône du bras, à droite l'axe du servo descend
