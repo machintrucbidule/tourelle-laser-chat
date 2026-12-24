@@ -318,7 +318,8 @@ async function aimEnd(m0){aimT=0;await api('aim',{pan:S.pan,tilt:S.tilt});if(m0&
 addEventListener('pointerup',()=>{if(drag&&drag!='nu'){const m0=drag=='#map0';drag=false;aimEnd(m0)}});
 ['pan','tilt'].forEach(k=>{$('#'+k).addEventListener('input',()=>aim($('#pan').value,$('#tilt').value));$('#'+k).addEventListener('change',()=>aimEnd(true))});
 // État
-async function poll(){
+let pollAt=0;
+async function poll(){pollAt=Date.now();
  const s=await api('state');if(!s){$('#chip').textContent='Hors ligne';return}if(Date.now()-aimAt<2500&&S.pan!==undefined){s.pan=S.pan;s.tilt=S.tilt}S=s;
  $('#chip').innerHTML=(s.playing?'En jeu':s.calib||s.raw?'Calibration':s.tracing?'Tracé du contour':'Au repos')+'<br>'+(s.time||'heure inconnue');
  $('#rem').textContent=s.playing?`${Math.floor(s.remaining/60)}:${String(s.remaining%60).padStart(2,'0')}`:'Au repos';
@@ -413,7 +414,10 @@ function wend(){wiz(-1);save({setupDone:true})}
 $('#wnext').onclick=()=>wi==WZ.length-1?wend():wiz(wi+1);$('#wprev').onclick=()=>wiz(wi-1);
 $('#wskip').onclick=()=>{if(confirm('Quitter le guide ? Vous pourrez le relancer depuis Réglages.'))wend()};$('#wgo').onclick=()=>wiz(0);
 pats($('#pat'),false);
-(async()=>{C=await api('config')||{};if(C.rect){fill();if(!C.setupDone)wiz(0)}await poll();setInterval(poll,1000)})();
+(async()=>{C=await api('config')||{};if(C.rect){fill();if(!C.setupDone)wiz(0)}await poll();
+ // Chaque échange Wi-Fi tire un pic de courant qui fait tressaillir les servos : on n'interroge la
+ // tourelle chaque seconde que pendant un jeu, sinon toutes les 15 s, et jamais pendant qu'on règle la pièce ni dans la minute qui suit une visée.
+ setInterval(()=>{if(rm||drag||(!S.playing&&Date.now()-aimAt<60000))return;if(S.playing||S.tracing||Date.now()-pollAt>=15000)poll()},1000)})();
 </script></body></html>)HTML";
 
 // Page de premier démarrage (point d'accès "Tourelle-Laser") : choix du Wi-Fi
