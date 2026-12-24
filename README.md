@@ -434,6 +434,9 @@ au sol en angles. Puis, à chaque jeu :
   choisir le numéro dans **Emplacement à régler**, puis **Emplacement = visée actuelle**), la visée actuelle, ou
   **au hasard dans la zone**, tiré à chaque lancement.
 
+Dès qu'on change l'un des deux, le laser fait vite le tour du disque pendant 1,5 s pour le montrer au sol
+(sauf pendant un jeu, et sauf avec « au hasard »).
+
 ### 7.5 Zones interdites (jusqu'à 4)
 
 1. Choisis le numéro dans **Zone interdite à régler**.

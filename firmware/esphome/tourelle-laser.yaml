@@ -109,6 +109,7 @@ api:
       then:
         - lambda: |-
             if (id(play_active) || id(trace_active)) id(stop_play).execute();
+            id(ring_active) = false;
             id(man_pan) = pan;
             id(man_tilt) = tilt;
             id(manual_pan).publish_state(pan);
@@ -183,6 +184,29 @@ globals:
     type: int
     restore_value: true
     initial_value: "0"
+  # Tour de la surface de jeu au laser : centre et rayon au sol (m), tours par seconde,
+  # début (0 = en approche), dernier niveau écrit sur le laser (-1 = aucun)
+  - id: ring_active
+    type: bool
+    initial_value: "false"
+  - id: ring_x
+    type: float
+    initial_value: "0"
+  - id: ring_y
+    type: float
+    initial_value: "1"
+  - id: ring_r
+    type: float
+    initial_value: "0.5"
+  - id: ring_hz
+    type: float
+    initial_value: "2"
+  - id: ring_start_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: ring_out
+    type: float
+    initial_value: "-1"
   # Zone autorisée : jusqu'à 8 sommets (pan, tilt), conservés en mémoire flash
   - id: zone_pts
     type: std::array<float, 16>
@@ -279,6 +303,9 @@ select:
     optimistic: true
     restore_value: true
     initial_option: "Centre de la zone"
+    # Quand la valeur change (pas à sa restauration au démarrage), le laser montre la surface
+    on_value:
+      - lambda: if (millis() > 5000) id(show_surface).execute();
     options:
       - "Centre de la zone"
       - "Au hasard dans la zone"
@@ -351,6 +378,9 @@ number:
     optimistic: true
     restore_value: true
     mode: slider
+    # Quand la valeur change (pas à sa restauration au démarrage), le laser montre la surface
+    on_value:
+      - lambda: if (millis() > 5000) id(show_surface).execute();
   - platform: template
     id: mount_height
     name: "Hauteur de la tourelle"
@@ -379,8 +409,12 @@ number:
     set_action:
       - lambda: |-
           if (id(play_active) || id(trace_active)) id(stop_play).execute();
+          id(ring_active) = false;
           id(man_pan) = x;
           id(manual_pan).publish_state(x);
+          // Jeu « à la visée actuelle » : la surface vient de bouger, on la montre
+          auto w = id(where_sel).active_index();
+          if (w.has_value() && *w == 6) id(show_surface).execute();
   - platform: template
     id: manual_tilt
     name: "Tilt manuel"
@@ -394,8 +428,12 @@ number:
     set_action:
       - lambda: |-
           if (id(play_active) || id(trace_active)) id(stop_play).execute();
+          id(ring_active) = false;
           id(man_tilt) = x;
           id(manual_tilt).publish_state(x);
+          // Jeu « à la visée actuelle » : la surface vient de bouger, on la montre
+          auto w = id(where_sel).active_index();
+          if (w.has_value() && *w == 6) id(show_surface).execute();
 
   # ---- Zone de jeu rectangulaire (utilisée tant qu'aucun polygone n'est appris) ----
   - platform: template
@@ -684,6 +722,7 @@ script:
       - lambda: |-
           id(calib_active) = false;
           id(trace_active) = false;
+          id(ring_active) = false;
           id(play_start_ms) = millis();
 
           // Zone autorisée, pour y placer le centre du jeu
@@ -754,8 +793,66 @@ script:
       - lambda: |-
           id(play_active) = false;
           id(trace_active) = false;
+          id(ring_active) = false;
       - light.turn_off: laser
       - script.execute: park
+  # Montre la surface de jeu : le laser en fait vite le tour pendant 1,5 s, puis tout revient comme avant.
+  # Lancé quand « Surface de jeu » ou « Où jouer » change. Rien pendant un jeu, ni avec « Au hasard ».
+  - id: show_surface
+    mode: restart
+    then:
+      - lambda: |-
+          if (id(play_active) || id(calib_active)) return;
+          if (id(trace_active)) id(stop_play).execute();
+          auto widx = id(where_sel).active_index();
+          int ou = widx.has_value() ? (int) *widx : 0;
+          if (ou == 1) return;
+          float cp, ct;
+          if (ou >= 2 && ou <= 5 && (id(spot_mask) & (1 << (ou - 2)))) {
+            cp = id(spots)[2 * (ou - 2)];
+            ct = id(spots)[2 * (ou - 2) + 1];
+          } else if (ou == 6) {
+            cp = id(man_pan);
+            ct = id(man_tilt);
+          } else {
+            const int zn = (id(zone_n) >= 3 && id(zone_n) <= 8) ? id(zone_n) : 0;
+            float pmin = std::min(id(zone_pan_min).state, id(zone_pan_max).state);
+            float pmax = std::max(id(zone_pan_min).state, id(zone_pan_max).state);
+            float tmin = std::min(id(zone_tilt_min).state, id(zone_tilt_max).state);
+            float tmax = std::max(id(zone_tilt_min).state, id(zone_tilt_max).state);
+            if (zn) {
+              pmin = pmax = id(zone_pts)[0];
+              tmin = tmax = id(zone_pts)[1];
+              for (int i = 1; i < zn; i++) {
+                pmin = std::min(pmin, id(zone_pts)[2 * i]);
+                pmax = std::max(pmax, id(zone_pts)[2 * i]);
+                tmin = std::min(tmin, id(zone_pts)[2 * i + 1]);
+                tmax = std::max(tmax, id(zone_pts)[2 * i + 1]);
+              }
+            }
+            cp = (pmin + pmax) / 2;
+            ct = (tmin + tmax) / 2;
+          }
+          if (ct > -3.0f) ct = -3.0f;
+          const float h = id(mount_height).state;
+          float cx, cy;
+          proie::anglesVersSol(cp, ct, h, cx, cy);
+          const float r = id(play_size).state / 2.0f;
+          // Tours par seconde : aussi vite que les servos peuvent suivre
+          float dmax = 0.1f, pp = 0, pt = 0;
+          for (int i = 0; i <= 24; i++) {
+            float a = i * 6.2832f / 24, p, t;
+            proie::solVersAngles(cx + r * cosf(a), std::max(cy + r * sinf(a), 0.03f), h, p, t);
+            if (i) dmax = std::max(dmax, sqrtf((p - pp) * (p - pp) + (t - pt) * (t - pt)));
+            pp = p;
+            pt = t;
+          }
+          id(ring_x) = cx;
+          id(ring_y) = cy;
+          id(ring_r) = r;
+          id(ring_hz) = std::min(std::max((float) (0.8f * ${vmax} / (24 * dmax)), 1.0f), 6.0f);
+          id(ring_start_ms) = 0;
+          id(ring_active) = true;
   - id: park
     mode: restart
     then:
@@ -861,6 +958,22 @@ interval:
                 return;
               }
             }
+          } else if (id(ring_active)) {
+            // --- Tour de la surface de jeu : approche laser éteint, puis 1,5 s de tours rapides ---
+            const float el = id(ring_start_ms) ? (now - id(ring_start_ms)) / 1000.0f : 0.0f;
+            if (el >= 1.5f) {
+              id(ring_active) = false;
+            } else {
+              const float a = 6.2832f * id(ring_hz) * el;
+              proie::solVersAngles(id(ring_x) + id(ring_r) * cosf(a), std::max(id(ring_y) + id(ring_r) * sinf(a), 0.03f),
+                                   id(mount_height).state, tgt_pan, tgt_tilt);
+              speed = ${vmax};
+              if (!id(ring_start_ms)) {
+                gate = false;
+                float du = tgt_pan - id(cur_pan), dv = tgt_tilt - id(cur_tilt);
+                if (du * du + dv * dv < 1.0f) id(ring_start_ms) = now;
+              }
+            }
           } else if (id(play_active)) {
             // Fin de session
             if (now - id(play_start_ms) >= (uint32_t) (id(play_duration).state * 1000.0f)) {
@@ -898,8 +1011,21 @@ interval:
           id(cur_tilt) += dtl;
 
           // Pendant un jeu : faisceau coupé hors zone de jeu et en zone interdite
-          if (id(play_active)) gate = gate && allowed(id(cur_pan), id(cur_tilt));
-          set_gate(gate);
+          if (id(play_active) || id(ring_active)) gate = gate && allowed(id(cur_pan), id(cur_tilt));
+          if (id(ring_active)) {
+            // Le tour s'allume tout seul, à la luminosité réglée, même si la lumière Laser est éteinte
+            float lvl = gate ? std::max(id(laser_level), id(laser).remote_values.get_brightness()) : 0.0f;
+            if (lvl != id(ring_out)) {
+              id(out_laser_raw).set_level(lvl);
+              id(ring_out) = lvl;
+            }
+          } else {
+            if (id(ring_out) >= 0.0f) {  // fin du tour : le laser reprend l'état de la lumière
+              id(ring_out) = -1.0f;
+              id(laser_gate) = !gate;
+            }
+            set_gate(gate);
+          }
 
           // Angle -> niveau servo (-1..1 = -90°..+90° autour du neutre)
           float lp = ${pan_dir} * (id(cur_pan) + id(trim_pan).state) / 90.0f * id(gain_pan).state / 100.0f;
