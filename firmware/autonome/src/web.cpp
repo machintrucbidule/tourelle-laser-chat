@@ -90,6 +90,14 @@ static void handlePlay() {
   sendOk();
 }
 
+// Montre la surface de jeu au laser (appelé quand on change sa taille ou son endroit)
+static void handleSurface() {
+  JsonDocument d;
+  if (!body(d)) return;
+  turret.showSurface(d["where"] | cfg.where, d["size"] | cfg.playSize);
+  sendOk();
+}
+
 static void handleAim() {
   JsonDocument d;
   if (!body(d)) return;
@@ -260,6 +268,7 @@ void webBegin(bool apMode) {
       sendOk();
     });
     server.on("/api/aim", HTTP_POST, handleAim);
+    server.on("/api/surface", HTTP_POST, handleSurface);
     server.on("/api/laser", HTTP_POST, handleLaser);
     server.on("/api/calib", HTTP_POST, handleCalib);
     server.on("/api/zone", HTTP_POST, handleZone);

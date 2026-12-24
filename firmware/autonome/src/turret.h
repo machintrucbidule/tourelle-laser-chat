@@ -18,14 +18,18 @@ class Turret {
   void setLaser(bool on);
   void setCalib(bool on);
   void traceZone();
+  // Montre la surface de jeu : le laser fait vite le tour du disque pendant 1,5 s, puis tout revient
+  // comme avant. Faux (et rien ne se passe) pendant un jeu, ou si l'endroit est « au hasard ».
+  bool showSurface(int where, float surface);
 
   bool playing() const { return play_; }
   bool tracing() const { return trace_; }
   bool calib() const { return calib_; }
   bool laser() const { return laserOn_; }
   bool busy() const { return play_ || trace_ || calib_; }
-  float pan() const { return curPan_; }
-  float tilt() const { return curTilt_; }
+  // Visée actuelle (pendant un tour de surface : celle où la tête reviendra)
+  float pan() const { return ring_ ? manPan_ : curPan_; }
+  float tilt() const { return ring_ ? manTilt_ : curTilt_; }
   int pattern() const { return playPattern_; }
   uint32_t remainingS() const;
 
@@ -51,6 +55,11 @@ class Turret {
   int playPattern_ = 0;
   uint32_t playStartMs_ = 0, playDurMs_ = 0;
   int traceIdx_ = 0;
+
+  // Tour de la surface de jeu : centre et rayon au sol (m), tours par seconde, début (0 = en approche)
+  bool ring_ = false;
+  float ringX_ = 0, ringY_ = 1.0f, ringR_ = 0.5f, ringHz_ = 2.0f;
+  uint32_t ringStartMs_ = 0;
 
   proie::Moteur moteur_;
   float centreX_ = 0, centreY_ = 1.0f;  // centre de la surface de jeu, au sol (m)

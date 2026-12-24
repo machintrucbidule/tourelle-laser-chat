@@ -61,7 +61,7 @@ nav button b{display:block;font-size:20px;font-weight:400}
  <div class="card"><h2>Jeu</h2>
   <div class="big" id="rem">Au repos</div><div class="mut" id="remSub">&nbsp;</div>
   <canvas id="map0" width="540" height="330" style="margin-top:8px"></canvas>
-  <small>Vue de dessus, en mètres. Cercle : là où le jeu aura lieu. Touchez la carte pour choisir l'endroit.</small>
+  <small>Vue de dessus, en mètres. Touchez pour viser. Cercle : la surface de jeu.</small>
   <label>Où jouer</label><select id="where"></select>
   <label>Taille de la surface de jeu</label><div class="row"><input type="range" min="0.5" max="4" step="0.25" data-k="playSize"><output data-u=" m"></output></div>
   <label>Style</label><select data-k="pattern" id="pat"></select>
@@ -69,21 +69,15 @@ nav button b{display:block;font-size:20px;font-weight:400}
   <label>Durée</label><div class="row"><input type="range" min="0" max="12" step="1" id="dur"><output id="durO"></output></div>
   <div class="row" style="margin-top:14px"><button class="pri" id="go">Lancer</button><button class="bad" id="stop">Arrêter</button></div>
  </div>
+ <div class="card"><h2>Visée manuelle</h2>
+  <div class="row"><button id="las">Laser</button><button id="park">Repos</button></div>
+  <label>Gauche / droite</label><div class="row"><input type="range" min="-90" max="90" id="pan"><output data-u="°"></output></div>
+  <label>Bas / haut</label><div class="row"><input type="range" min="-90" max="30" id="tilt"><output data-u="°"></output></div>
+ </div>
  <div class="card"><h2>Prochain programme</h2><div id="next" class="mut">Aucun programme actif</div></div>
 </section>
 
 <section id="t1">
- <div class="card"><h2>Visée manuelle</h2>
-  <canvas id="map1" width="540" height="330"></canvas>
-  <small>Vue de dessus, en mètres. Touchez la carte pour viser. Les curseurs couvrent la zone autorisée.</small>
-  <label>Gauche / droite</label><div class="row"><input type="range" min="-90" max="90" id="pan"><output data-u="°"></output></div>
-  <label>Bas / haut</label><div class="row"><input type="range" min="-90" max="30" id="tilt"><output data-u="°"></output></div>
-  <div class="row" style="margin-top:14px"><button id="las">Laser</button><button id="park">Repos</button></div>
-  <label>Puissance du laser</label><div class="row"><input type="range" min="5" max="100" step="5" data-k="laserPower"><output data-u=" %"></output></div>
- </div>
-</section>
-
-<section id="t2">
  <div class="card"><h2>Carte complète</h2>
   <canvas id="map2" width="540" height="360"></canvas>
   <small>Carte en angles de la tourelle, sur toute sa course. Touchez-la pour amener le point laser quelque part.</small>
@@ -109,16 +103,17 @@ nav button b{display:block;font-size:20px;font-weight:400}
  </div>
 </section>
 
-<section id="t3">
+<section id="t2">
  <div class="card"><h2>Programmes</h2><div id="sched"></div>
   <button id="sadd" style="margin-top:12px">Ajouter un programme</button>
   <small>Heure de la tourelle : <span id="clock">…</span></small>
  </div>
 </section>
 
-<section id="t4">
+<section id="t3">
  <div class="card"><h2>Tourelle</h2>
   <label>Hauteur au-dessus du sol (m)</label><input type="number" min="0.3" max="4" step="0.05" data-k="height">
+  <label>Puissance du laser</label><div class="row"><input type="range" min="5" max="100" step="5" data-k="laserPower"><output data-u=" %"></output></div>
   <label>Éteindre le laser oublié allumé après (minutes, 0 = jamais)</label><input type="number" min="0" max="30" data-k="laserTimeout">
  </div>
  <div class="card"><h2>Mise à jour</h2>
@@ -160,8 +155,8 @@ nav button b{display:block;font-size:20px;font-weight:400}
 </main>
 
 <nav>
- <button data-t="0" class="on"><b>&#9654;</b>Jeu</button><button data-t="1"><b>&#10021;</b>Manuel</button>
- <button data-t="2"><b>&#9634;</b>Zones</button><button data-t="3"><b>&#9719;</b>Programmes</button><button data-t="4"><b>&#9881;</b>Réglages</button>
+ <button data-t="0" class="on"><b>&#9654;</b>Jeu</button><button data-t="1"><b>&#9634;</b>Zones</button>
+ <button data-t="2"><b>&#9719;</b>Programmes</button><button data-t="3"><b>&#9881;</b>Réglages</button>
 </nav>
 
 <script>
@@ -192,7 +187,7 @@ async function save(o){const r=await api('config',o);if(r){C=r;limits()}}
 function pats(sel,rnd){sel.innerHTML=(rnd?'<option value="-1">Au hasard</option>':'')+P.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}
 function wheres(sel,aim){let h='<option value="-1">Au hasard, dans la zone autorisée</option><option value="0">Au centre de la zone autorisée</option>';
  for(let i=1;i<=4;i++)if(C.spotMask>>(i-1)&1)h+=`<option value="${i}">${esc(spotName(i))}</option>`;
- if(aim)h+='<option value="9">Point touché sur la carte</option>';sel.innerHTML=h}
+ if(aim)h+='<option value="9">Là où vise la tourelle</option>';sel.innerHTML=h}
 function durs(sel){sel.innerHTML=DUR.map(v=>`<option value="${v}">${fmtD(v)}</option>`).join('')}
 // Endroits de jeu
 function spots(){const h=$('#spots');h.innerHTML='';for(let i=1;i<=4;i++){const on=C.spotMask>>(i-1)&1,d=document.createElement('div');d.className='li';
@@ -297,16 +292,20 @@ function draw(cv,o){
  // Visée actuelle
  if(S.pan!==undefined){const c=PX(S.pan,S.tilt);g.beginPath();g.arc(c[0],c[1],7,0,7);g.fillStyle=S.laser?'#ff4030':'#9aa0aa';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
 }
-function redraw(){if(!C.rect)return;draw($('#map0'),{disk:true});draw($('#map1'),{});draw($('#map2'),{full:true})}
+function redraw(){if(!C.rect)return;draw($('#map0'),{disk:true});draw($('#map2'),{full:true})}
 function aim(p,t){const n=Date.now();$('#pan').value=p;$('#tilt').value=t;outs();if(n-aimT<120)return;aimT=n;api('aim',{pan:+p,tilt:+t})}
 function mapAim(e,cv){const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;let p,t;
  if(cv._plan){const P=cv._plan,q=f2a(P.xm+(fx-.5)*cv.width/P.sc,Math.max(P.ym-(fy-.5)*cv.height/P.sc,0.02));p=q[0];t=q[1]}
  else{const V=cv._v||view(true);p=V[0]+fx*(V[1]-V[0]);t=V[3]-fy*(V[3]-V[2])}
  p=Math.round(Math.max(-90,Math.min(90,p)));t=Math.round(Math.max(-90,Math.min(30,t)));
  S.pan=p;S.tilt=t;aim(p,t);redraw()}
-['#map0','#map1','#map2'].forEach(q=>{const cv=$(q);cv.addEventListener('pointerdown',e=>{drag=true;if(q=='#map0'){$('#where').value=9;save({where:9})}mapAim(e,cv)});cv.addEventListener('pointermove',e=>{if(drag)mapAim(e,cv)})});
-addEventListener('pointerup',()=>{if(drag){drag=false;aimT=0;api('aim',{pan:+$('#pan').value,tilt:+$('#tilt').value})}});
-['pan','tilt'].forEach(k=>{$('#'+k).addEventListener('input',()=>aim($('#pan').value,$('#tilt').value));$('#'+k).addEventListener('change',()=>{aimT=0;aim($('#pan').value,$('#tilt').value)})});
+// Montre la surface de jeu au laser : il en fait vite le tour pendant 1,5 s
+const show=()=>{if(!S.playing&&+$('#where').value!=-1)api('surface',{where:+$('#where').value,size:C.playSize})};
+// Fin d'une visée : si le jeu a lieu « là où vise la tourelle », la surface vient de bouger
+async function aimEnd(m0){aimT=0;await api('aim',{pan:+$('#pan').value,tilt:+$('#tilt').value});if(m0&&+$('#where').value==9)show()}
+['#map0','#map2'].forEach(q=>{const cv=$(q);cv.addEventListener('pointerdown',e=>{drag=q;mapAim(e,cv)});cv.addEventListener('pointermove',e=>{if(drag)mapAim(e,cv)})});
+addEventListener('pointerup',()=>{if(drag){const m0=drag=='#map0';drag=false;aimEnd(m0)}});
+['pan','tilt'].forEach(k=>{$('#'+k).addEventListener('input',()=>aim($('#pan').value,$('#tilt').value));$('#'+k).addEventListener('change',()=>aimEnd(true))});
 // État
 async function poll(){
  const s=await api('state');if(!s){$('#chip').textContent='Hors ligne';return}S=s;
@@ -323,8 +322,8 @@ async function poll(){
 }
 // Actions
 document.addEventListener('input',()=>{outs();redraw()});
-document.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;save({[k]:e.target.type=='checkbox'?e.target.checked:+e.target.value}).then(redraw)});
-$('#where').onchange=()=>save({where:+$('#where').value}).then(redraw);
+document.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;save({[k]:e.target.type=='checkbox'?e.target.checked:+e.target.value}).then(()=>{redraw();if(k=='playSize')show()})});
+$('#where').onchange=()=>save({where:+$('#where').value}).then(()=>{redraw();show()});
 $('#dur').onchange=()=>save({duration:DUR[+$('#dur').value]});
 for(let i=0;i<4;i++)$('#r'+i).addEventListener('change',()=>save({rect:[0,1,2,3].map(j=>+$('#r'+j).value)}).then(redraw));
 $('#go').onclick=()=>api('play',{pattern:+$('#pat').value,intensity:C.intensity,duration:DUR[+$('#dur').value],size:C.playSize,where:+$('#where').value}).then(poll);
@@ -347,11 +346,11 @@ $$('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 // Guide de mise en route : un bandeau qui mène d'onglet en onglet
 const WZ=[
  [0,"Bienvenue","<p>Ce guide règle la tourelle en 5 étapes.</p><p><b>Sécurité :</b> ne regardez jamais dans le faisceau, et ne le pointez jamais vers des yeux, un miroir, une vitre ou un écran.</p>"],
- [4,"Calibration","<p>Dans <b>Calibration des servos</b> :</p><ol><li>Palonniers pas encore vissés : « Servos au neutre », débranchez l'USB, montez fourche et tête sur leurs repères, rebranchez.</li><li>Allumez le laser et visez les repères : « Pied du meuble » doit tomber au pied, « Devant » droit devant, « Gauche » et « Droite » le long du mur.</li><li>Corrigez avec les décalages et les courses. Si un axe part à l'envers, cochez « Inverser ».</li></ol>"],
- [2,"Zone autorisée","<p>C'est tout ce que le laser a le droit d'éclairer.</p><ol><li>Allumez le laser.</li><li>Touchez la carte pour amener le point sur un coin, au sol.</li><li>« Ajouter ce coin », et recommencez en faisant le tour (3 à 8 coins).</li><li>« Montrer le contour » pour vérifier.</li></ol>"],
- [2,"Zones interdites","<p>Des rectangles à éviter : canapé, lit, miroir, écran, gamelle…</p><ol><li>Visez un coin : « Coin 1 ».</li><li>Visez le coin opposé : « Coin 2 ».</li></ol><p>À sauter s'il n'y a rien à éviter.</p>"],
- [2,"Endroits de jeu","<p>Des endroits nommés où lancer un jeu : « Tapis du salon », « Couloir »…</p><ol><li>Visez l'endroit sur la carte.</li><li>Donnez-lui un nom, puis « Placer ici ».</li></ol>"],
- [4,"Hauteur","<p>Dans <b>Tourelle</b>, indiquez la hauteur de la tourelle au-dessus du sol. Les distances et les vitesses du jeu en dépendent.</p>"],
+ [3,"Calibration","<p>Dans <b>Calibration des servos</b> :</p><ol><li>Palonniers pas encore vissés : « Servos au neutre », débranchez l'USB, montez fourche et tête sur leurs repères, rebranchez.</li><li>Allumez le laser et visez les repères : « Pied du meuble » doit tomber au pied, « Devant » droit devant, « Gauche » et « Droite » le long du mur.</li><li>Corrigez avec les décalages et les courses. Si un axe part à l'envers, cochez « Inverser ».</li></ol>"],
+ [1,"Zone autorisée","<p>C'est tout ce que le laser a le droit d'éclairer.</p><ol><li>Allumez le laser.</li><li>Touchez la carte pour amener le point sur un coin, au sol.</li><li>« Ajouter ce coin », et recommencez en faisant le tour (3 à 8 coins).</li><li>« Montrer le contour » pour vérifier.</li></ol>"],
+ [1,"Zones interdites","<p>Des rectangles à éviter : canapé, lit, miroir, écran, gamelle…</p><ol><li>Visez un coin : « Coin 1 ».</li><li>Visez le coin opposé : « Coin 2 ».</li></ol><p>À sauter s'il n'y a rien à éviter.</p>"],
+ [1,"Endroits de jeu","<p>Des endroits nommés où lancer un jeu : « Tapis du salon », « Couloir »…</p><ol><li>Visez l'endroit sur la carte.</li><li>Donnez-lui un nom, puis « Placer ici ».</li></ol>"],
+ [3,"Hauteur","<p>Dans <b>Tourelle</b>, indiquez la hauteur de la tourelle au-dessus du sol. Les distances et les vitesses du jeu en dépendent.</p>"],
  [0,"C'est prêt","<p>Choisissez où jouer et la taille de la surface, puis « Lancer ». Les jeux automatiques se règlent dans Programmes.</p>"]];
 let wi=-1;
 function wiz(n){wi=n;const on=n>=0&&n<WZ.length;$('#wiz').classList.toggle('on',on);if(!on)return;

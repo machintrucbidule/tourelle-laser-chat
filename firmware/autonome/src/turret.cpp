@@ -39,9 +39,9 @@ bool Turret::playCenter(int where, float &pan, float &tilt) const {
   zoneBounds(pmin, pmax, tmin, tmax);
   pan = (pmin + pmax) / 2;
   tilt = (tmin + tmax) / 2;
-  if (where == WHERE_AIM) {
-    pan = curPan_;
-    tilt = curTilt_;
+  if (where == WHERE_AIM) {  // la visée demandée (pendant un tour de surface, la tête n'y est pas)
+    pan = manPan_;
+    tilt = manTilt_;
   } else if (where >= 1 && where <= N_SPOTS && (cfg.spotMask & (1 << (where - 1)))) {
     pan = cfg.spots[2 * (where - 1)];
     tilt = cfg.spots[2 * (where - 1) + 1];
@@ -67,6 +67,7 @@ void Turret::startPlay(int style, int intensity, int durationS, float surface, i
   if (style < 0 || style >= N_PATTERNS) style = (int) (rnd() * (N_PATTERNS - 0.001f));
   calib_ = false;
   trace_ = false;
+  ring_ = false;
   playPattern_ = style;
   playDurMs_ = (uint32_t) constrain(durationS, 10, 900) * 1000UL;
   playStartMs_ = millis();
@@ -101,6 +102,7 @@ void Turret::startPlay(int style, int intensity, int durationS, float surface, i
 void Turret::stop() {
   play_ = false;
   trace_ = false;
+  ring_ = false;
   setLaser(false);
   manPan_ = PARK_PAN;
   manTilt_ = PARK_TILT;
@@ -109,6 +111,7 @@ void Turret::stop() {
 void Turret::aim(float pan, float tilt) {
   if (play_ || trace_) stop();
   calib_ = false;
+  ring_ = false;
   manPan_ = clampf(pan, MECH_PAN_MIN, MECH_PAN_MAX);
   manTilt_ = clampf(tilt, MECH_TILT_MIN, MECH_TILT_MAX);
 }
@@ -136,6 +139,28 @@ void Turret::traceZone() {
   traceIdx_ = 0;
   trace_ = true;
   setLaser(true);
+}
+
+bool Turret::showSurface(int where, float surface) {
+  if (play_ || calib_) return false;
+  if (trace_) stop();
+  float cp, ct;
+  if (!playCenter(where, cp, ct)) return false;
+  proie::anglesVersSol(cp, ct, cfg.height, ringX_, ringY_);
+  ringR_ = clampf(surface > 0 ? surface : cfg.playSize, 0.3f, 6.0f) / 2.0f;
+  // Tours par seconde : aussi vite que les servos peuvent suivre (vitesse angulaire maximale sur le tour)
+  float dmax = 0.1f, pp = 0, pt = 0;
+  for (int i = 0; i <= 24; i++) {
+    float a = i * 6.2832f / 24, p, t;
+    proie::solVersAngles(ringX_ + ringR_ * cosf(a), max(ringY_ + ringR_ * sinf(a), 0.03f), cfg.height, p, t);
+    if (i) dmax = max(dmax, sqrtf((p - pp) * (p - pp) + (t - pt) * (t - pt)));
+    pp = p;
+    pt = t;
+  }
+  ringHz_ = clampf(0.8f * VMAX / (24 * dmax), 1.0f, 6.0f);
+  ringStartMs_ = 0;
+  ring_ = true;
+  return true;
 }
 
 void Turret::zoneBounds(float &pmin, float &pmax, float &tmin, float &tmax) const {
@@ -184,7 +209,7 @@ bool Turret::allowed(float p, float t) const {
 
 void Turret::writeLaser() {
   int duty = 0;
-  if (laserOn_ && gate_ && !calib_) duty = (int) ((1 << LASER_BITS) - 1) * constrain(cfg.laserPower, 5, 100) / 100;
+  if ((laserOn_ || ring_) && gate_ && !calib_) duty = (int) ((1 << LASER_BITS) - 1) * constrain(cfg.laserPower, 5, 100) / 100;
   if (duty != dutyLaser_) {
     ledcWrite(PIN_LASER, duty);
     dutyLaser_ = duty;
@@ -270,6 +295,22 @@ void Turret::tick() {
         return;
       }
     }
+  } else if (ring_) {
+    // Tour de la surface de jeu : approche laser éteint, puis 1,5 s de tours rapides
+    const float el = ringStartMs_ ? (now - ringStartMs_) / 1000.0f : 0.0f;
+    if (el >= 1.5f) {
+      ring_ = false;
+    } else {
+      const float a = 6.2832f * ringHz_ * el;
+      proie::solVersAngles(ringX_ + ringR_ * cosf(a), max(ringY_ + ringR_ * sinf(a), 0.03f), cfg.height, tgtPan,
+                           tgtTilt);
+      speed = VMAX;
+      if (!ringStartMs_) {
+        gate = false;
+        float du = tgtPan - curPan_, dv = tgtTilt - curTilt_;
+        if (du * du + dv * dv < 1.0f) ringStartMs_ = now;
+      }
+    }
   } else if (play_) {
     if (now - playStartMs_ >= playDurMs_) {
       stop();
@@ -300,7 +341,7 @@ void Turret::tick() {
   curTilt_ += dtl;
 
   // Pendant un jeu : faisceau coupé quand la proie se cache, hors zone de jeu et en zone interdite
-  if (play_) gate = gate && allowed(curPan_, curTilt_);
+  if (play_ || ring_) gate = gate && allowed(curPan_, curTilt_);
   gate_ = gate;
   writeLaser();
   writeServos();

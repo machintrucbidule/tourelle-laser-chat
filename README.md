@@ -272,14 +272,14 @@ Le détail, si tu préfères les commandes ou si ça coince :
 **Ce que fait l'interface**
 
 - **Jeu** : une vue de dessus en mètres de la zone autorisée, avec en pointillé la surface où le jeu aura lieu. On choisit où
-  jouer (dans la liste, ou en touchant la carte), la taille de la surface, le style, l'intensité et la durée
-  (10 s à 15 min, 2 min par défaut).
-- **Manuel** : la même vue de dessus pour viser en touchant, des curseurs limités à la zone autorisée, le laser et sa puissance.
+  jouer, la taille de la surface, le style, l'intensité et la durée (10 s à 15 min, 2 min par défaut). Dès qu'on change
+  l'endroit ou la taille, le laser fait vite le tour de la surface pendant 1,5 s pour la montrer au sol.
+  En dessous, la visée manuelle : toucher la carte pour viser, curseurs limités à la zone autorisée, laser, repos.
 - **Zones** : carte en angles, sur toute la course de la tourelle. Contour de la zone autorisée (3 à 8 coins), 4 endroits de jeu à nommer et placer,
   4 zones interdites. Les endroits apparaissent sur les cartes.
 - **Programmes** : jusqu'à 12, chacun avec heure, jours, style (ou « au hasard »), durée, endroit (ou « au hasard »),
   surface, intensité et retard aléatoire au départ. Un programme ne coupe jamais un jeu ou une calibration en cours.
-- **Réglages** : hauteur de la tourelle, extinction du laser, mise à jour, réseau, calibration des servos (repliée,
+- **Réglages** : hauteur de la tourelle, puissance et extinction du laser, mise à jour, réseau, calibration des servos (repliée,
   avec des boutons pour viser les repères), et maintenance : relancer le guide, redémarrer, **réinitialisation
   d'usine** (efface tout, Wi-Fi compris ; la tourelle repart sur son propre réseau « Tourelle-Laser »).
 
