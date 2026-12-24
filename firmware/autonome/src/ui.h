@@ -65,6 +65,7 @@ nav button b{display:block;font-size:20px;font-weight:400}
   <small>Vue de dessus, en mètres. Touchez pour viser. Cercle : la surface de jeu.</small>
   <label>Où jouer</label><select id="where"></select>
   <label>Taille de la surface de jeu</label><div class="row"><input type="range" min="0.5" max="4" step="0.25" data-k="playSize"><output data-u=" m"></output></div>
+  <button id="shw" style="margin-top:8px">Montrer la surface au laser</button>
   <label>Style</label><select data-k="pattern" id="pat"></select>
   <label>Intensité</label><div class="row"><input type="range" min="10" max="100" step="5" data-k="intensity"><output data-u=" %"></output></div>
   <label>Durée</label><div class="row"><input type="range" min="0" max="12" step="1" id="dur"><output id="durO"></output></div>
@@ -313,8 +314,8 @@ function mapAim(e,cv){const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r
  S.pan=p;S.tilt=t;aim(p,t);redraw()}
 // Montre la surface de jeu au laser : il en fait vite le tour pendant 1,5 s
 const show=()=>{if(!S.playing&&+$('#where').value!=-1)api('surface',{where:+$('#where').value,size:C.playSize})};
-// Fin d'une visée : si le jeu a lieu « là où vise la tourelle », la surface vient de bouger
-async function aimEnd(m0){aimT=0;await api('aim',{pan:S.pan,tilt:S.tilt});if(m0&&+$('#where').value==9)show()}
+// Fin d'une visée : on envoie la position finale
+async function aimEnd(){aimT=0;await api('aim',{pan:S.pan,tilt:S.tilt})}
 ['#map0','#map2'].forEach(q=>{const cv=$(q);cv.addEventListener('pointerdown',e=>{drag=q;mapAim(e,cv)});cv.addEventListener('pointermove',e=>{if(drag)mapAim(e,cv)})});
 addEventListener('pointerup',()=>{if(drag&&drag!='nu'){const m0=drag=='#map0';drag=false;aimEnd(m0)}});
 ['pan','tilt'].forEach(k=>{$('#'+k).addEventListener('input',()=>aim($('#pan').value,$('#tilt').value));$('#'+k).addEventListener('change',()=>aimEnd(true))});
@@ -336,7 +337,8 @@ async function poll(){pollAt=Date.now();
 // Actions
 document.addEventListener('input',()=>{outs();redraw()});
 document.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;save({[k]:e.target.type=='checkbox'?e.target.checked:+e.target.value}).then(()=>{redraw();if(k=='playSize')show()})});
-$('#where').onchange=()=>save({where:+$('#where').value}).then(()=>{redraw();show()});
+$('#where').onchange=()=>save({where:+$('#where').value}).then(redraw);
+$('#shw').onclick=show;
 $('#dur').onchange=()=>save({duration:DUR[+$('#dur').value]});
 $('#go').onclick=()=>api('play',{pattern:+$('#pat').value,intensity:C.intensity,duration:DUR[+$('#dur').value],size:C.playSize,where:+$('#where').value}).then(poll);
 $('#stop').onclick=$('#park').onclick=()=>api('stop',{}).then(poll);
@@ -359,19 +361,19 @@ $('#cal').onclick=()=>api('calib',{on:!S.calib}).then(poll);
 // Chaque point se reprend : on le touche sur le dessin, le laser y va, puis on le déplace, on le
 // supprime ou on insère un angle après lui. rm.sel : -1 = pied du meuble, 0.. = angle, null = aucun.
 const RT=[['Pied du meuble','Amenez le point au sol, au pied du meuble, juste sous la tourelle, puis « C\'est là ».'],
- ['Angle de la pièce à gauche','Amenez le point au sol, dans l\'angle de la pièce à gauche de la tourelle.'],
- ['Angle de la pièce à droite','Même chose pour l\'angle à droite de la tourelle.'],
+ ['Pile à gauche de la tourelle','Amenez le point au pied du mur, pile à gauche de la tourelle : sur la même ligne que le pied du meuble.'],
+ ['Pile à droite de la tourelle','Même chose à droite : au pied du mur, sur la même ligne que le pied du meuble.'],
  ['Angle suivant','Continuez le tour de la pièce, angle après angle, toujours au sol. Pour corriger un point, touchez-le sur le dessin.'],
  ['8 angles, c\'est le maximum','Touchez un point sur le dessin pour le corriger, ou enregistrez.']];
-// Niveaux des servos -> sol en mètres, pendant le réglage : mur du fond (gauche -> droite) à l'horizontale
+// Niveaux des servos -> sol en mètres, pendant le réglage : les points 1 et 2 sont à -90° et +90°
 function l2f(l){const d=rm.down||cl,sT=C.calTilt[1]-C.calTilt[0],sP=Math.sign(C.calPan[1]-C.calPan[0])||1;
- return a2f((l[0]-d[0])/sP*90,-90+(l[1]-d[1])/sT*90)}
+ const P=rm.pts,p=P.length>1?-90+(l[0]-P[0][0])/(P[1][0]-P[0][0])*180:P.length?-90+(l[0]-P[0][0])/sP*90:(l[0]-d[0])/sP*90;
+ return a2f(p,-90+(l[1]-d[1])/sT*90)}
 // La pièce déjà enregistrée, remise en niveaux de servo pour être reprise point par point
 function roomLoad(){const n=C.zone.length/2,lp=p=>C.calPan[0]+(p+90)/180*(C.calPan[1]-C.calPan[0]),lt=t=>C.calTilt[0]+(t+90)/90*(C.calTilt[1]-C.calTilt[0]);
  const r={down:null,pts:[],sel:null,px:[]};if(n>=3){r.down=[lp(0),lt(-90)];for(let i=0;i<n;i++)r.pts.push([lp(C.zone[2*i]),lt(C.zone[2*i+1])])}return r}
 function drawRoom(){const cv=$('#mapR'),g=cv.getContext('2d'),W=cv.width,H=cv.height;g.clearRect(0,0,W,H);
  let P=rm.pts.map(l2f),A=l2f(cl);
- if(P.length>1){const f=Math.atan2(P[1][1]-P[0][1],P[1][0]-P[0][0]),c=Math.cos(f),n=Math.sin(f),R=q=>[q[0]*c+q[1]*n,-q[0]*n+q[1]*c];P=P.map(R);A=R(A)}
  let x0=-.5,x1=.5,y0=-.5,y1=.5;P.concat([A]).forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
  const m=.4,sc=Math.min(W/(x1-x0+2*m),H/(y1-y0+2*m)),F=q=>[W/2+(q[0]-(x0+x1)/2)*sc,H/2-(q[1]-(y0+y1)/2)*sc];
  g.lineWidth=1;g.strokeStyle='#30343b';
@@ -426,7 +428,7 @@ const WZ=[
  [0,"Bienvenue","<p>Ce guide règle la tourelle en quelques étapes.</p><p><b>Sécurité :</b> ne regardez jamais dans le faisceau, et ne le pointez jamais vers des yeux, un miroir, une vitre ou un écran.</p>"],
  [3,"Montage","<p>Dans <b>Calibration des servos</b>, palonniers pas encore vissés : « Servos au neutre », débranchez l'USB, montez fourche et tête sur leurs repères, rebranchez.</p><p>À sauter si la tourelle est déjà montée.</p>"],
  [3,"Hauteur","<p>Dans <b>Tourelle</b>, indiquez la hauteur de la tourelle au-dessus du sol. Les distances en dépendent.</p>"],
- [1,"Ma pièce","<p>« Régler ma pièce » : amenez le point laser au pied du meuble, puis dans chaque angle de la pièce, et validez à chaque fois avec « C'est là ».</p><p>La pièce se dessine au fur et à mesure. Le laser ne sortira pas de ce contour.</p>"],
+ [1,"Ma pièce","<p>« Régler ma pièce » : amenez le point laser au pied du meuble, puis au pied du mur pile à gauche et pile à droite de la tourelle (sur la même ligne), puis dans chaque angle de la pièce. Validez à chaque fois avec « C'est là ».</p><p>La pièce se dessine au fur et à mesure. Le laser ne sortira pas de ce contour.</p>"],
  [1,"Zones interdites","<p>Des rectangles à éviter : canapé, lit, miroir, écran, gamelle…</p><ol><li>Visez un coin : « Coin 1 ».</li><li>Visez le coin opposé : « Coin 2 ».</li></ol><p>À sauter s'il n'y a rien à éviter.</p>"],
  [1,"Endroits de jeu","<p>Des endroits nommés où lancer un jeu : « Tapis du salon », « Couloir »…</p><ol><li>Visez l'endroit sur la carte.</li><li>Donnez-lui un nom, puis « Placer ici ».</li></ol>"],
  [0,"C'est prêt","<p>Choisissez où jouer et la taille de la surface, puis « Lancer ». Les jeux automatiques se règlent dans Programmes.</p>"]];

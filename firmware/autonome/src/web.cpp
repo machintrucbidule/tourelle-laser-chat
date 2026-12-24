@@ -147,8 +147,8 @@ static void handleRaw() {
 }
 
 // La pièce, réglée d'un bloc : le pied du meuble puis ses angles, visés en pilotage direct (niveaux des
-// servos). Le pied du meuble donne la verticale ; les deux premiers angles (à gauche puis à droite de la
-// tourelle) orientent la carte ; tous les angles forment la zone autorisée.
+// servos). Le pied du meuble donne la verticale ; les deux premiers points (pile à gauche puis pile à
+// droite de la tourelle, alignés avec lui) donnent la course du servo de pan ; tous forment la zone autorisée.
 // {"down":[niveauPan,niveauTilt],"pts":[[niveauPan,niveauTilt],...]} (3 à 8 angles)
 static void handleRoom() {
   JsonDocument d;
@@ -172,30 +172,16 @@ static void handleRoom() {
       return sendError("Un angle est visé trop haut : visez-le au sol");
     }
 
-  // Gauche/droite : course normale du servo (1 niveau = 90°). Le zéro est choisi pour que le mur du
-  // fond (angle gauche -> angle droit) soit horizontal sur la carte ; le sens, pour que le reste de la
-  // pièce soit devant ce mur.
-  float sg = oP[1] >= oP[0] ? 1.0f : -1.0f;
-  for (int essai = 0; essai < 2; essai++) {
-    cfg.calPan[0] = dP - sg;
-    cfg.calPan[1] = dP + sg;
-    float xl, yl, xr, yr;
-    proie::anglesVersSol(panOf(pts[0][0]), tiltOf(pts[0][1]), cfg.height, xl, yl);
-    proie::anglesVersSol(panOf(pts[1][0]), tiltOf(pts[1][1]), cfg.height, xr, yr);
-    const float phi = atan2f(yr - yl, xr - xl) * 57.29578f;
-    const float zero = dP - sg * phi / 90.0f;
-    cfg.calPan[0] = zero - sg;
-    cfg.calPan[1] = zero + sg;
-    float devant = 0;
-    proie::anglesVersSol(panOf(pts[0][0]), tiltOf(pts[0][1]), cfg.height, xl, yl);
-    for (int i = 2; i < n; i++) {
-      float x, y;
-      proie::anglesVersSol(panOf(pts[i][0]), tiltOf(pts[i][1]), cfg.height, x, y);
-      devant += y - yl;
-    }
-    if (devant >= 0) break;
-    sg = -sg;  // la pièce tombait derrière le mur du fond : le servo tourne dans l'autre sens
+  // Gauche/droite : les deux premiers points sont pile à gauche et pile à droite de la tourelle, alignés
+  // avec le pied du meuble. Il y a donc exactement un demi-tour entre eux : ils valent -90° et +90°, ce
+  // qui donne d'un coup le zéro, la course réelle du servo et son sens.
+  const float lvL = pts[0][0], lvR = pts[1][0];
+  if (!calPanOk(lvL, lvR)) {
+    cfg.calTilt[0] = oT[0], cfg.calTilt[1] = oT[1];
+    return sendError("Les points à gauche et à droite de la tourelle sont trop proches l'un de l'autre");
   }
+  cfg.calPan[0] = lvL;
+  cfg.calPan[1] = lvR;
 
   // Endroits de jeu et zones interdites : gardés au même endroit réel (mêmes positions de servo)
   auto pan2 = [&](float a) { return panOf(oP[0] + (a + 90.0f) / 180.0f * (oP[1] - oP[0])); };

@@ -282,12 +282,13 @@ Le détail, si tu préfères les commandes ou si ça coince :
   l'endroit ou la taille, le laser fait vite le tour de la surface pendant 1,5 s pour la montrer au sol.
   En dessous, la visée manuelle : toucher la carte pour viser, curseurs limités à la zone autorisée, laser, repos.
 - **Zones** : « Ma pièce » règle tout d'un coup. On amène le point laser au pied du meuble, puis dans chaque angle de la pièce
-  (celui à gauche de la tourelle, celui à droite, puis les autres en faisant le tour, 3 à 8 en tout), et on valide chacun.
+  (d'abord au pied du mur pile à gauche puis pile à droite de la tourelle, sur la même ligne que le pied du meuble : ce
+  demi-tour exact donne la course réelle du servo ; puis les angles en faisant le tour, 3 à 8 points en tout), et on valide chacun.
   La pièce se dessine vue de dessus au fur et à mesure. Chaque point se reprend ensuite : on le touche sur le dessin, le laser y va,
   et on peut le déplacer, le supprimer ou insérer un angle après lui. Le pied du meuble donne la verticale, les angles forment la zone
   autorisée : il n'y a aucun chiffre à régler et seule la hauteur de la tourelle est demandée. On vise avec une croix :
-  par direction, un petit pas (0,5°) et un grand (5°). Les tailles en mètres sont approximatives (course normale du servo
-  supposée) ; les angles visés, eux, sont exacts. Puis 4 endroits de jeu à nommer et placer,   4 zones interdites. Les endroits apparaissent sur les cartes.
+  par direction, un petit pas (0,5°) et un grand (5°). Les tailles en mètres restent approximatives en profondeur (course
+  du servo d'inclinaison supposée normale). Puis 4 endroits de jeu à nommer et placer,   4 zones interdites. Les endroits apparaissent sur les cartes.
 - **Programmes** : jusqu'à 12, chacun avec heure, jours, style (ou « au hasard »), durée, endroit (ou « au hasard »),
   surface, intensité et retard aléatoire au départ. Un programme ne coupe jamais un jeu ou une calibration en cours.
 - **Réglages** : hauteur de la tourelle, puissance et extinction du laser, mise à jour, réseau, calibration des servos (repliée : la mise au neutre pour monter les palonniers). Le laser s'éteint et la tête revient au repos toute seule après quelques minutes sans rien toucher ; tant qu'on vise, les servos tiennent leur position, et maintenance : relancer le guide, redémarrer, **réinitialisation
