@@ -36,7 +36,7 @@ button{cursor:pointer;font-weight:600}
 button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
 button.bad{border-color:var(--bad);color:var(--bad)}
 button.sm{width:auto;min-height:38px;padding:6px 10px;font-size:14px}
-.cross{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:330px;margin:12px auto 4px}.cross button{min-height:46px;padding:0;touch-action:none}
+.cross{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:330px;margin:12px auto 4px}.cross button{min-height:46px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button.act{background:var(--ac);border-color:var(--ac);color:#fff}
 output{flex:0 0 76px;text-align:right;white-space:nowrap;color:var(--tx);font-variant-numeric:tabular-nums}
 canvas{width:100%;border-radius:10px;background:#15171a;touch-action:none;display:block}
@@ -170,7 +170,13 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const fmtD=s=>s<60?s+' s':(s%60?Math.floor(s/60)+' min '+s%60+' s':s/60+' min');
 const durI=s=>{let b=0;DUR.forEach((v,i)=>{if(Math.abs(v-s)<Math.abs(DUR[b]-s))b=i});return b};
 const spotName=i=>(C.spotNames&&C.spotNames[i-1])||('Endroit '+i);
-async function api(p,b){try{const r=await fetch('/api/'+p,b===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return await r.json()}catch(e){return null}}
+async function api(p,b,ms){try{const o=b===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)};
+ if(ms){const c=new AbortController();o.signal=c.signal;setTimeout(()=>c.abort(),ms)}
+ const r=await fetch('/api/'+p,o);return await r.json()}catch(e){return null}}
+// Ordre de visée : s'il reste sans réponse, on le renvoie une fois, sauf si un ordre plus récent est parti.
+// Un ordre donne la position à atteindre : le renvoyer ne fait pas bouger deux fois.
+let seq=0;
+async function send(p,b){const n=++seq;let r=await api(p,b,1500);if(!r&&n==seq)r=await api(p,b,1500);return r}
 function outs(){$$('input[type=range]').forEach(e=>{const o=e.parentNode.querySelector('output');if(o&&o.id!='durO')o.textContent=e.value+(o.dataset.u||'')});$('#durO').textContent=fmtD(DUR[+$('#dur').value])}
 // Rectangle englobant la zone autorisée, et fenêtre de la carte
 function bbox(){const n=C.zone.length/2;if(n>=3){let a=[1e9,-1e9,1e9,-1e9];for(let i=0;i<n;i++){const p=C.zone[2*i],t=C.zone[2*i+1];a=[Math.min(a[0],p),Math.max(a[1],p),Math.min(a[2],t),Math.max(a[3],t)]}return a}
@@ -298,7 +304,7 @@ function draw(cv,o){
  if(S.pan!==undefined){const c=PX(S.pan,S.tilt);g.beginPath();g.arc(c[0],c[1],7,0,7);g.fillStyle=S.laser?'#ff4030':'#9aa0aa';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
 }
 function redraw(){if(!C.rect)return;draw($('#map0'),{disk:true});rm?drawRoom():draw($('#mapR'),{})}
-function aim(p,t){const n=Date.now();aimAt=n;S.pan=+p;S.tilt=+t;$('#pan').value=p;$('#tilt').value=t;outs();if(n-aimT<120)return;aimT=n;api('aim',{pan:+p,tilt:+t})}
+function aim(p,t){const n=Date.now();aimAt=n;S.pan=+p;S.tilt=+t;$('#pan').value=p;$('#tilt').value=t;outs();if(n-aimT<120)return;aimT=n;send('aim',{pan:+p,tilt:+t})}
 function mapAim(e,cv){const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;let p,t;
  {const P=cv._plan,q=f2a(P.xm+(fx-.5)*cv.width/P.sc,Math.max(P.ym-(fy-.5)*cv.height/P.sc,0.02));p=q[0];t=q[1]}
  const L=lim();
@@ -307,7 +313,7 @@ function mapAim(e,cv){const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r
 // Montre la surface de jeu au laser : il en fait vite le tour pendant 1,5 s
 const show=()=>{if(!S.playing&&+$('#where').value!=-1)api('surface',{where:+$('#where').value,size:C.playSize})};
 // Fin d'une visée : on envoie la position finale
-async function aimEnd(){aimT=0;await api('aim',{pan:S.pan,tilt:S.tilt})}
+async function aimEnd(){aimT=0;await send('aim',{pan:S.pan,tilt:S.tilt})}
 // Toucher une carte vise l'endroit touché (sauf « Ma pièce » pendant son réglage : on y sélectionne un point)
 ['#map0','#mapR'].forEach(q=>{const cv=$(q);cv.addEventListener('pointerdown',e=>{if(rm)return;drag=q;mapAim(e,cv)});cv.addEventListener('pointermove',e=>{if(drag==q)mapAim(e,cv)})});
 addEventListener('pointerup',()=>{if(drag&&drag!='nu'){const m0=drag=='#map0';drag=false;aimEnd(m0)}});
@@ -341,13 +347,14 @@ const ST=[.5,5];let crT=0;
 function aimStep(dp,dt){const L=lim(),r=v=>Math.round(v*2)/2;aimT=0;aim(Math.max(L[0],Math.min(L[1],r(S.pan+dp))),Math.max(L[2],Math.min(L[3],r(S.tilt+dt))));redraw()}
 // Réglage de la pièce : les servos sont pilotés directement (niveaux, 1 = 90°)
 function rawStep(dp,dt){const c=v=>Math.max(-1,Math.min(1,v));
- cl=[c(cl[0]+dp/90*(Math.sign(C.calPan[1]-C.calPan[0])||1)),c(cl[1]+dt/90*(Math.sign(C.calTilt[1]-C.calTilt[0])||1))];api('raw',{pan:cl[0],tilt:cl[1]});drawRoom()}
+ cl=[c(cl[0]+dp/90*(Math.sign(C.calPan[1]-C.calPan[0])||1)),c(cl[1]+dt/90*(Math.sign(C.calTilt[1]-C.calTilt[0])||1))];send('raw',{pan:cl[0],tilt:cl[1]});drawRoom()}
 $$('.cross').forEach(c=>{const raw=c.dataset.m=='raw';
  [[0,1,1,3,1,'\u25B2'],[0,1,0,3,2,'\u25B2'],[-1,0,1,1,3,'\u25C0'],[-1,0,0,2,3,'\u25C0'],[1,0,0,4,3,'\u25B6'],[1,0,1,5,3,'\u25B6'],[0,-1,0,3,4,'\u25BC'],[0,-1,1,3,5,'\u25BC']].forEach(([dx,dy,big,col,row,ch])=>{
   const b=document.createElement('button');b.textContent=big?ch+ch:ch;b.style.gridColumn=col;b.style.gridRow=row;
   const go=()=>(raw?rawStep:aimStep)(dx*ST[big],dy*ST[big]);
-  b.addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(crT);drag='nu';go();const again=()=>{go();crT=setTimeout(again,big?300:150)};crT=setTimeout(again,500)});
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{if(drag=='nu'){clearTimeout(crT);drag=false}}));
+  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}clearTimeout(crT);drag='nu';go();const again=()=>{go();crT=setTimeout(again,big?300:150)};crT=setTimeout(again,500)});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>{if(drag=='nu'){clearTimeout(crT);drag=false}}));
+  b.addEventListener('contextmenu',e=>e.preventDefault());
   c.appendChild(b)})});
 $('#cal').onclick=()=>api('calib',{on:!S.calib}).then(poll);
 // Ma pièce : le pied du meuble, puis les angles de la pièce. Elle se dessine à chaque point validé.
@@ -391,7 +398,7 @@ function rshow(){const on=!!rm;$('#rm0').style.display=on?'none':'';$('#rm1').st
  $('#rok').textContent=sel===null?'C\'est là':'Placer ici';$('#rok').disabled=sel===null&&rm.pts.length>=8;
  $('#rsel').style.display=sel===null?'none':'';$('#rins').disabled=sel===null||sel<0||rm.pts.length>=8;$('#rdel').disabled=sel===null||sel<2;
  $('#rend').disabled=!rm.down||rm.pts.length<3;drawRoom()}
-const rawGo=()=>api('raw',{pan:cl[0],tilt:cl[1]});
+const rawGo=()=>send('raw',{pan:cl[0],tilt:cl[1]});
 $('#rgo').onclick=async()=>{const s=await api('state')||S;cl=[s.lvPan||0,s.lvTilt||0];rm=roomLoad();await api('laser',{on:true});await rawGo();rshow();poll()};
 $('#rok').onclick=()=>{const k=rm.sel;if(k===-1||!rm.down)rm.down=cl.slice();else if(k!==null)rm.pts[k]=cl.slice();else rm.pts.push(cl.slice());rm.sel=null;rshow()};
 $('#rins').onclick=()=>{rm.pts.splice(rm.sel+1,0,cl.slice());rm.sel=null;rshow()};

@@ -56,7 +56,9 @@ struct Config {
   // Calibration des servos
   // Calibration par repères visés : niveau du servo (-1..1 = impulsion de 0,5 à 2,5 ms) quand la
   // tourelle vise chaque repère. Le sens de rotation s'en déduit.
-  float calPan[2] = {-1.0f, 1.0f};    // le long du mur à gauche (pan -90), à droite (pan +90)
+  // Par défaut : le sens et la course mesurés sur cette tourelle (servo MG90S monté tête en bas : il tourne
+  // à l'envers, et de 1,13 fois la course théorique). « Régler ma pièce » les remesure.
+  float calPan[2] = {0.887f, -0.887f};  // pile à gauche (pan -90), pile à droite (pan +90)
   float calTilt[2] = {-0.5f, 0.5f};   // pied du meuble (tilt -90), horizontale (tilt 0)
 
   // Zone de jeu : rectangle par défaut, ou polygone de 3 à 8 points
