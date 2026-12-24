@@ -61,7 +61,7 @@ nav button b{display:block;font-size:20px;font-weight:400}
  <div class="card"><h2>Jeu</h2>
   <div class="big" id="rem">Au repos</div><div class="mut" id="remSub">&nbsp;</div>
   <canvas id="map0" width="540" height="330" style="margin-top:8px"></canvas>
-  <small>Pointillé : là où le jeu aura lieu. Touchez la carte pour choisir l'endroit.</small>
+  <small>Vue de dessus, en mètres. Cercle : là où le jeu aura lieu. Touchez la carte pour choisir l'endroit.</small>
   <label>Où jouer</label><select id="where"></select>
   <label>Taille de la surface de jeu</label><div class="row"><input type="range" min="0.5" max="4" step="0.25" data-k="playSize"><output data-u=" m"></output></div>
   <label>Style</label><select data-k="pattern" id="pat"></select>
@@ -75,7 +75,7 @@ nav button b{display:block;font-size:20px;font-weight:400}
 <section id="t1">
  <div class="card"><h2>Visée manuelle</h2>
   <canvas id="map1" width="540" height="330"></canvas>
-  <small>Touchez la carte pour viser. La carte et les curseurs couvrent la zone autorisée.</small>
+  <small>Vue de dessus, en mètres. Touchez la carte pour viser. Les curseurs couvrent la zone autorisée.</small>
   <label>Gauche / droite</label><div class="row"><input type="range" min="-90" max="90" id="pan"><output data-u="°"></output></div>
   <label>Bas / haut</label><div class="row"><input type="range" min="-90" max="30" id="tilt"><output data-u="°"></output></div>
   <div class="row" style="margin-top:14px"><button id="las">Laser</button><button id="park">Repos</button></div>
@@ -86,7 +86,7 @@ nav button b{display:block;font-size:20px;font-weight:400}
 <section id="t2">
  <div class="card"><h2>Carte complète</h2>
   <canvas id="map2" width="540" height="360"></canvas>
-  <small>Touchez la carte pour amener le point laser quelque part, puis utilisez les boutons ci-dessous.</small>
+  <small>Carte en angles de la tourelle, sur toute sa course. Touchez-la pour amener le point laser quelque part.</small>
   <div class="row" style="margin-top:10px"><button id="las2">Laser</button></div>
  </div>
  <div class="card"><h2>Zone autorisée</h2>
@@ -240,38 +240,69 @@ function forb(){
 function centre(){if(S.playing&&S.centerPan!==undefined)return[S.centerPan,S.centerTilt];const w=+$('#where').value,b=bbox();
  if(w==-1)return null;if(w==9)return[S.pan,Math.min(S.tilt,-3)];if(w>=1&&w<=4&&(C.spotMask>>(w-1)&1))return[C.spots[2*w-2],C.spots[2*w-1]];
  return[(b[0]+b[1])/2,Math.min((b[2]+b[3])/2,-3)]}
-// Carte. o.full : toute la course ; o.disk : surface de jeu ; sinon zoom sur la zone autorisée
+// Conversion angles <-> sol (mètres). Repère au sol : x vers la droite, y vers l'avant, tourelle en (0,0).
+const KD=Math.PI/180;
+function a2f(p,t){const h=C.height||2,d=Math.min(h/Math.tan(-Math.min(t,-4)*KD),12);return[d*Math.sin(p*KD),d*Math.cos(p*KD)]}
+function f2a(x,y){const h=C.height||2;return[Math.atan2(x,y)/KD,-Math.atan2(h,Math.max(Math.hypot(x,y),0.01))/KD]}
+// Contour de la zone autorisée, en angles, avec des points intermédiaires (une droite en angles est courbe au sol)
+function seg(pts,n){const o=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];for(let j=0;j<n;j++)o.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n])}return o}
+function outline(){const n=C.zone.length/2;if(n>=3){const q=[];for(let i=0;i<n;i++)q.push([C.zone[2*i],C.zone[2*i+1]]);return seg(q,10)}
+ const b=bbox();return seg([[b[0],b[2]],[b[1],b[2]],[b[1],b[3]],[b[0],b[3]]],12)}
+// Carte. o.full : carte en angles, toute la course (onglet Zones). Sinon : vue de dessus, en mètres,
+// cadrée sur la zone autorisée. o.disk : surface de jeu.
 function draw(cv,o){
- const g=cv.getContext('2d'),W=cv.width,H=cv.height,V=view(o.full);cv._v=V;
- const X=p=>(p-V[0])/(V[1]-V[0])*W,Y=t=>(V[3]-t)/(V[3]-V[2])*H,k=Math.PI/180;
- g.clearRect(0,0,W,H);g.strokeStyle='#30343b';g.lineWidth=1;g.fillStyle='#6b717b';g.font='13px system-ui';
- const st=(V[1]-V[0])>100?30:10;
- for(let p=Math.ceil(V[0]/st)*st;p<=V[1];p+=st){g.beginPath();g.moveTo(X(p),0);g.lineTo(X(p),H);g.stroke()}
- for(let t=Math.ceil(V[2]/st)*st;t<=V[3];t+=st){g.beginPath();g.moveTo(0,Y(t));g.lineTo(W,Y(t));g.stroke()}
- if(o.full){g.fillText('horizon',6,Y(0)-5);g.fillText('pied du meuble',6,H-6)}
- g.strokeStyle='#5fbf7f';g.fillStyle='rgba(95,191,127,.12)';g.lineWidth=2;g.beginPath();
+ const g=cv.getContext('2d'),W=cv.width,H=cv.height;let PX;
+ g.clearRect(0,0,W,H);g.lineWidth=1;g.font='13px system-ui';
+ if(o.full){const V=view(true);cv._v=V;cv._plan=null;
+  PX=(p,t)=>[(p-V[0])/(V[1]-V[0])*W,(V[3]-t)/(V[3]-V[2])*H];
+  g.strokeStyle='#30343b';
+  for(let p=-90;p<=90;p+=30){g.beginPath();g.moveTo(PX(p,0)[0],0);g.lineTo(PX(p,0)[0],H);g.stroke()}
+  for(let t=-90;t<=30;t+=30){g.beginPath();g.moveTo(0,PX(0,t)[1]);g.lineTo(W,PX(0,t)[1]);g.stroke()}
+  g.fillStyle='#6b717b';g.fillText('horizon',6,PX(0,0)[1]-5);g.fillText('pied du meuble',6,H-6);
+ }else{
+  // Cadre : la zone autorisée au sol, avec une marge, à la même échelle dans les deux sens
+  const f=outline().map(q=>a2f(q[0],q[1]));let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  f.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
+  const m=0.25,sc=Math.min(W/(x1-x0+2*m),H/(y1-y0+2*m)),xm=(x0+x1)/2,ym=(y0+y1)/2;
+  cv._plan={sc,xm,ym};cv._v=null;
+  const FX=(x,y)=>[W/2+(x-xm)*sc,H/2-(y-ym)*sc];
+  PX=(p,t)=>{const q=a2f(p,t);return FX(q[0],q[1])};
+  // Quadrillage d'un mètre
+  g.strokeStyle='#30343b';
+  for(let x=Math.floor(xm-W/2/sc);x<=xm+W/2/sc;x++){const X=FX(x,0)[0];g.beginPath();g.moveTo(X,0);g.lineTo(X,H);g.stroke()}
+  for(let y=Math.floor(ym-H/2/sc);y<=ym+H/2/sc;y++){const Y=FX(0,y)[1];g.beginPath();g.moveTo(0,Y);g.lineTo(W,Y);g.stroke()}
+  // Échelle, et la tourelle si elle est dans le cadre
+  g.strokeStyle='#9aa0aa';g.lineWidth=2;g.beginPath();g.moveTo(10,H-12);g.lineTo(10+sc,H-12);g.stroke();
+  g.fillStyle='#9aa0aa';g.fillText('1 m',10+sc/2-10,H-18);
+  const T=FX(0,0);if(T[0]>-10&&T[0]<W+10&&T[1]>-10&&T[1]<H+10){g.fillStyle='#9aa0aa';g.beginPath();g.moveTo(T[0],T[1]-9);g.lineTo(T[0]+8,T[1]+6);g.lineTo(T[0]-8,T[1]+6);g.closePath();g.fill();g.fillText('tourelle',T[0]+12,Math.min(T[1]+4,H-30))}
+  g.lineWidth=1;
+ }
+ const path=pts=>{g.beginPath();pts.forEach((q,i)=>{const c=PX(q[0],q[1]);i?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])});g.closePath()};
+ // Zone autorisée
+ g.strokeStyle='#5fbf7f';g.fillStyle='rgba(95,191,127,.12)';g.lineWidth=2;path(outline());g.fill();g.stroke();
  const n=C.zone.length/2;
- if(n>=3){for(let i=0;i<n;i++){const x=X(C.zone[2*i]),y=Y(C.zone[2*i+1]);i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()}
- else{const b=bbox();g.rect(X(b[0]),Y(b[3]),X(b[1])-X(b[0]),Y(b[2])-Y(b[3]))}
- g.fill();g.stroke();
- if(n>0&&n<3){g.fillStyle='#5fbf7f';for(let i=0;i<n;i++){g.beginPath();g.arc(X(C.zone[2*i]),Y(C.zone[2*i+1]),4,0,7);g.fill()}}
+ if(n>0&&n<3){g.fillStyle='#5fbf7f';for(let i=0;i<n;i++){const c=PX(C.zone[2*i],C.zone[2*i+1]);g.beginPath();g.arc(c[0],c[1],4,0,7);g.fill()}}
+ // Zones interdites
  g.strokeStyle='#e06060';g.fillStyle='rgba(224,96,96,.28)';
- for(let i=0;i<4;i++)if((C.forbMask>>i&1)&&(C.forbMask>>(i+4)&1)){const f=C.forb.slice(4*i,4*i+4);
-  g.beginPath();g.rect(X(Math.min(f[0],f[2])),Y(Math.max(f[1],f[3])),Math.abs(X(f[2])-X(f[0])),Math.abs(Y(f[3])-Y(f[1])));g.fill();g.stroke()}
- if(o.disk){const c=centre();if(c&&C.height){const h=C.height,R=C.playSize/2,d=h/Math.tan(-Math.min(c[1],-3)*k),cx=d*Math.sin(c[0]*k),cy=d*Math.cos(c[0]*k);
-  g.strokeStyle='#d9734a';g.fillStyle='rgba(217,115,74,.15)';g.lineWidth=2;g.setLineDash([6,4]);g.beginPath();
-  for(let i=0;i<=48;i++){const a=i/48*2*Math.PI,x=cx+R*Math.cos(a),y=Math.max(cy+R*Math.sin(a),0.02),pp=Math.atan2(x,y)/k,tt=-Math.atan2(h,Math.hypot(x,y))/k;i?g.lineTo(X(pp),Y(tt)):g.moveTo(X(pp),Y(tt))}
-  g.fill();g.stroke();g.setLineDash([])}}
+ for(let i=0;i<4;i++)if((C.forbMask>>i&1)&&(C.forbMask>>(i+4)&1)){const q=C.forb.slice(4*i,4*i+4),a=Math.min(q[0],q[2]),b=Math.max(q[0],q[2]),c=Math.min(q[1],q[3]),d=Math.max(q[1],q[3]);
+  path(seg([[a,c],[b,c],[b,d],[a,d]],8));g.fill();g.stroke()}
+ // Surface de jeu : un vrai cercle, puisque la vue est en mètres
+ if(o.disk&&cv._plan){const c=centre();if(c){const q=a2f(c[0],c[1]),P=cv._plan,x=W/2+(q[0]-P.xm)*P.sc,y=H/2-(q[1]-P.ym)*P.sc;
+  g.strokeStyle='#d9734a';g.fillStyle='rgba(217,115,74,.15)';g.lineWidth=2;g.setLineDash([6,4]);g.beginPath();g.arc(x,y,C.playSize/2*P.sc,0,7);g.fill();g.stroke();g.setLineDash([])}}
+ // Endroits de jeu
  g.font='12px system-ui';
- for(let i=1;i<=4;i++)if(C.spotMask>>(i-1)&1){const x=X(C.spots[2*i-2]),y=Y(C.spots[2*i-1]);
+ for(let i=1;i<=4;i++)if(C.spotMask>>(i-1)&1){const c=PX(C.spots[2*i-2],C.spots[2*i-1]),x=c[0],y=c[1];
   g.fillStyle='#d9734a';g.beginPath();g.moveTo(x,y-6);g.lineTo(x+6,y);g.lineTo(x,y+6);g.lineTo(x-6,y);g.closePath();g.fill();
   g.fillStyle='#e8e9ec';g.fillText(spotName(i),Math.min(x+9,W-90),y+4)}
- if(S.pan!==undefined){g.beginPath();g.arc(X(S.pan),Y(S.tilt),7,0,7);g.fillStyle=S.laser?'#ff4030':'#9aa0aa';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
+ // Visée actuelle
+ if(S.pan!==undefined){const c=PX(S.pan,S.tilt);g.beginPath();g.arc(c[0],c[1],7,0,7);g.fillStyle=S.laser?'#ff4030':'#9aa0aa';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
 }
 function redraw(){if(!C.rect)return;draw($('#map0'),{disk:true});draw($('#map1'),{});draw($('#map2'),{full:true})}
 function aim(p,t){const n=Date.now();$('#pan').value=p;$('#tilt').value=t;outs();if(n-aimT<120)return;aimT=n;api('aim',{pan:+p,tilt:+t})}
-function mapAim(e,cv){const r=cv.getBoundingClientRect(),V=cv._v||view(true);
- const p=Math.round(Math.max(-90,Math.min(90,V[0]+(e.clientX-r.left)/r.width*(V[1]-V[0])))),t=Math.round(Math.max(-90,Math.min(30,V[3]-(e.clientY-r.top)/r.height*(V[3]-V[2]))));
+function mapAim(e,cv){const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;let p,t;
+ if(cv._plan){const P=cv._plan,q=f2a(P.xm+(fx-.5)*cv.width/P.sc,Math.max(P.ym-(fy-.5)*cv.height/P.sc,0.02));p=q[0];t=q[1]}
+ else{const V=cv._v||view(true);p=V[0]+fx*(V[1]-V[0]);t=V[3]-fy*(V[3]-V[2])}
+ p=Math.round(Math.max(-90,Math.min(90,p)));t=Math.round(Math.max(-90,Math.min(30,t)));
  S.pan=p;S.tilt=t;aim(p,t);redraw()}
 ['#map0','#map1','#map2'].forEach(q=>{const cv=$(q);cv.addEventListener('pointerdown',e=>{drag=true;if(q=='#map0'){$('#where').value=9;save({where:9})}mapAim(e,cv)});cv.addEventListener('pointermove',e=>{if(drag)mapAim(e,cv)})});
 addEventListener('pointerup',()=>{if(drag){drag=false;aimT=0;api('aim',{pan:+$('#pan').value,tilt:+$('#tilt').value})}});

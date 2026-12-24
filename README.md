@@ -271,11 +271,11 @@ Le détail, si tu préfères les commandes ou si ça coince :
 
 **Ce que fait l'interface**
 
-- **Jeu** : une carte zoomée sur la zone autorisée, avec en pointillé la surface où le jeu aura lieu. On choisit où
+- **Jeu** : une vue de dessus en mètres de la zone autorisée, avec en pointillé la surface où le jeu aura lieu. On choisit où
   jouer (dans la liste, ou en touchant la carte), la taille de la surface, le style, l'intensité et la durée
   (10 s à 15 min, 2 min par défaut).
-- **Manuel** : carte et curseurs limités à la zone autorisée, pour viser finement ; laser et sa puissance.
-- **Zones** : carte complète. Contour de la zone autorisée (3 à 8 coins), 4 endroits de jeu à nommer et placer,
+- **Manuel** : la même vue de dessus pour viser en touchant, des curseurs limités à la zone autorisée, le laser et sa puissance.
+- **Zones** : carte en angles, sur toute la course de la tourelle. Contour de la zone autorisée (3 à 8 coins), 4 endroits de jeu à nommer et placer,
   4 zones interdites. Les endroits apparaissent sur les cartes.
 - **Programmes** : jusqu'à 12, chacun avec heure, jours, style (ou « au hasard »), durée, endroit (ou « au hasard »),
   surface, intensité et retard aléatoire au départ. Un programme ne coupe jamais un jeu ou une calibration en cours.
