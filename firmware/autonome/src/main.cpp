@@ -39,10 +39,10 @@ static void wifiStart() {
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(cfg.wifiSsid, cfg.wifiPass);
-    // Les servos partagent le 5 V de l'USB, sans condensateur : chaque émission Wi-Fi tire un pic de
-    // courant qui les fait tressaillir. On émet moins fort, et la radio reste éveillée (courant régulier).
+    // Les servos partagent le 5 V de l'USB, sans condensateur : la radio reste éveillée, pour un courant
+    // régulier qui ne les fait pas tressaillir. La puissance d'émission reste au maximum (réduite à
+    // 8,5 dBm, la tourelle n'était plus joignable).
     WiFi.setSleep(false);
-    WiFi.setTxPower(WIFI_POWER_8_5dBm);
     Serial.printf("Connexion au Wi-Fi \"%s\"", cfg.wifiSsid);
     uint32_t t0 = millis();
     while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) {
