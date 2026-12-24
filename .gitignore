@@ -12,3 +12,6 @@ dist/
 .DS_Store
 Thumbs.db
 .claude/
+
+# Notes de travail locales
+CLAUDE.md
