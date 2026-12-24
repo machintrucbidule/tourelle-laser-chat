@@ -65,7 +65,7 @@ class Moteur {
     vmax_ = 0.5f;
     accel_ = 8.0f;
     // Vitesse de pointe au sol, selon le style : un chat suit bien jusqu'à 2 m/s environ
-    plafond_ = style_ == CALME ? 0.5f + 0.4f * I_ : 1.0f + 1.2f * I_;
+    plafond_ = style_ == CALME ? 0.4f + 0.5f * I_ : pointe() + 0.2f;
   }
 
   int etat() const { return etat_; }
@@ -83,6 +83,15 @@ class Moteur {
 
  private:
   static float borne(float v, float a, float b) { return v < a ? a : (v > b ? b : v); }
+  // Vitesse des pointes (m/s) selon l'intensité : 0,7 à 10 %, 1,4 à 50 %, 3 à 100 %
+  float pointe() const { return 0.6f + 0.9f * I_ + 1.5f * I_ * I_; }
+  // L'intensité change aussi ce que fait la proie : à faible intensité elle guette, rampe et tourne ;
+  // à forte intensité elle fonce, feinte et fuit. k va de -0,8 (10 %) à +1 (100 %), 0 à 50 %.
+  float poids(int etat) const {
+    const float k = (I_ - 0.5f) * 2.0f;
+    const bool vif = etat == FONCE || etat == TREMBLE || etat == FRETILLE || etat == FEINTE || etat == FUIT;
+    return POIDS[style_][etat] * (vif ? 1.0f + k : 1.0f - 0.75f * k);
+  }
   float r() { return alea_ ? alea_() : 0.5f; }
   float entre(float a, float b) { return a + (b - a) * r(); }
 
@@ -108,21 +117,21 @@ class Moteur {
   }
 
   void choisirEtat() {
-    const uint8_t *p = POIDS[style_];
     int suivant;
     // Après une course, la proie se fige souvent ; après s'être cachée, elle pointe le nez.
-    if ((etat_ == FONCE || etat_ == FUIT || etat_ == TREMBLE || etat_ == FEINTE) && r() < 0.6f) {
+    // (de moins en moins quand l'intensité monte : 70 % des fois à 10 %, 25 % à 100 %)
+    if ((etat_ == FONCE || etat_ == FUIT || etat_ == TREMBLE || etat_ == FEINTE) && r() < 0.75f - 0.5f * I_) {
       suivant = FIGE;
     } else if (etat_ == CACHE) {
       suivant = r() < 0.4f ? GUETTE : FIGE;
     } else {
-      int total = 0;
-      for (int i = 0; i < N_ETATS; i++) total += p[i];
+      float total = 0;
+      for (int i = 0; i < N_ETATS; i++) total += poids(i);
       suivant = FIGE;
       for (int essai = 0; essai < 6; essai++) {
-        int tirage = (int) (r() * total), cumul = 0;
+        float tirage = r() * total, cumul = 0;
         for (int i = 0; i < N_ETATS; i++) {
-          cumul += p[i];
+          cumul += poids(i);
           if (tirage < cumul) {
             suivant = i;
             break;
@@ -142,25 +151,26 @@ class Moteur {
 
     switch (etat_) {
       case FIGE:
-        reste_ = fmaxf(0.25f, entre(0.5f, 3.0f) * (1.0f - 0.6f * I_));
+        // Pauses : 0,9 à 5 s à 10 %, 0,5 à 3 s à 50 %, 0,25 à 0,6 s à 100 %
+        reste_ = fmaxf(0.25f, entre(0.5f, 3.0f) * (1.9f - 1.7f * I_));
         tx_ = x_;
         ty_ = y_;
         vmax_ = 0.3f;
         break;
       case RAMPE:
         viser(0.15f, fminf(0.45f, 1.2f * R_));
-        vmax_ = 0.06f + 0.14f * I_;
+        vmax_ = 0.05f + 0.2f * I_;
         accel_ = 1.0f;
         reste_ = entre(1.5f, 4.0f);
         break;
       case FONCE:
         viser(0.35f * portee, portee);
-        vmax_ = 0.8f + 1.2f * I_;
-        accel_ = 12.0f;
+        vmax_ = pointe();
+        accel_ = 10.0f + 12.0f * I_;
         reste_ = entre(0.4f, 0.9f);
         break;
       case TREMBLE:
-        vmax_ = 0.5f + 0.5f * I_;
+        vmax_ = 0.3f + 0.9f * I_;
         reste_ = entre(0.6f, 1.8f);
         chrono_ = 0;
         break;
@@ -172,7 +182,7 @@ class Moteur {
         cy_ = y_ - sinf(a) * rayonC_;
         phase_ = a;
         sens_ = r() < 0.5f ? 1.0f : -1.0f;
-        vmax_ = 0.25f + 0.5f * I_;
+        vmax_ = 0.15f + 0.7f * I_;
         reste_ = entre(1.5f, 4.0f);
         break;
       }
@@ -212,8 +222,8 @@ class Moteur {
         // Elle s'arrêtera entre 35 et 55 % du chemin
         coupe_ = entre(0.35f, 0.55f);
         longueur_ = hypotf(tx_ - x_, ty_ - y_);
-        vmax_ = 0.8f + 1.2f * I_;
-        accel_ = 14.0f;
+        vmax_ = pointe();
+        accel_ = 12.0f + 12.0f * I_;
         reste_ = 3.0f;
         break;
       case FUIT: {
@@ -232,8 +242,8 @@ class Moteur {
           }
         }
         if (!trouve) viser(0.3f, portee);
-        vmax_ = 1.0f + 1.2f * I_;
-        accel_ = 14.0f;
+        vmax_ = pointe() + 0.2f;
+        accel_ = 12.0f + 12.0f * I_;
         reste_ = entre(0.6f, 1.2f);
         break;
       }
