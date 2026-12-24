@@ -70,6 +70,7 @@ class Turret {
   int playPattern_ = 0;
   uint32_t playStartMs_ = 0, playDurMs_ = 0;
   int traceIdx_ = 0;
+  float traceS_ = 0;  // avancement du tracé du contour : numéro du côté + fraction parcourue
 
   // Tour de la surface de jeu : centre et rayon au sol (m), tours par seconde, début (0 = en approche)
   bool ring_ = false;

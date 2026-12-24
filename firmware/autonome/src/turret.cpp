@@ -177,6 +177,7 @@ void Turret::traceZone() {
   stop();
   calib_ = false;
   traceIdx_ = 0;
+  traceS_ = 0;
   trace_ = true;
   setLaser(true);
 }
@@ -323,25 +324,42 @@ void Turret::tick() {
   bool gate = true;
 
   if (trace_) {
-    // Tracé du contour de la zone autorisée, deux tours. Avec des coins : chaque côté est une droite
-    // au sol, suivie en 8 pas. Sans coins : le rectangle, en angles.
-    float pmin, pmax, tmin, tmax;
-    zoneBounds(pmin, pmax, tmin, tmax);
+    // Tracé du contour de la zone autorisée, deux tours. Avec des coins : chaque côté est une droite au
+    // sol, que le point suit en continu (près du pied du meuble il ralentit, le temps que la tête pivote).
+    // Sans coins : le rectangle, en angles.
     const int zn = cfg.zoneN >= 3 ? cfg.zoneN : 0;
-    const int n = zn ? zn * 8 : 4;
-    const int k = traceIdx_ % n;
     if (zn) {
-      proie::bordZone(k / 8, (k % 8) / 8.0f, zn, cfg.zone, cfg.height, tgtPan, tgtTilt);
+      const int k = (int) traceS_ % zn, j = (k + 1) % zn;
+      float xa, ya, xb, yb;
+      proie::anglesVersSol(cfg.zone[2 * k], cfg.zone[2 * k + 1], cfg.height, xa, ya);
+      proie::anglesVersSol(cfg.zone[2 * j], cfg.zone[2 * j + 1], cfg.height, xb, yb);
+      const float u = traceS_ - floorf(traceS_);
+      const float x = xa + (xb - xa) * u, y = ya + (yb - ya) * u;
+      proie::solVersAngles(x, y, cfg.height, tgtPan, tgtTilt);
+      speed = VMAX;
+      // On n'avance que si la tête suit : vitesse au sol de 1 m/s, réduite près de la tourelle
+      float du = tgtPan - curPan_, dv = tgtTilt - curTilt_;
+      if (du * du + dv * dv < 16.0f) {
+        const float v = clampf(2.0f * hypotf(x, y), 0.03f, 1.0f);
+        traceS_ += v * dt / fmaxf(hypotf(xb - xa, yb - ya), 0.05f);
+        if (traceS_ >= 2.0f * zn) {
+          stop();
+          return;
+        }
+      }
     } else {
+      float pmin, pmax, tmin, tmax;
+      zoneBounds(pmin, pmax, tmin, tmax);
+      const int k = traceIdx_ % 4;
       tgtPan = (k == 0 || k == 3) ? pmin : pmax;
       tgtTilt = (k < 2) ? tmin : tmax;
-    }
-    speed = 60.0f;
-    float du = tgtPan - curPan_, dv = tgtTilt - curTilt_;
-    if (du * du + dv * dv < 0.5f) {
-      if (++traceIdx_ > 2 * n) {
-        stop();
-        return;
+      speed = 60.0f;
+      float du = tgtPan - curPan_, dv = tgtTilt - curTilt_;
+      if (du * du + dv * dv < 0.5f) {
+        if (++traceIdx_ > 8) {
+          stop();
+          return;
+        }
       }
     }
   } else if (ring_) {
