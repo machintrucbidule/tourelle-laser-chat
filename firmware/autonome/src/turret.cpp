@@ -15,9 +15,11 @@ void Turret::begin() {
   ledcAttachChannel(PIN_PAN, 50, SERVO_BITS, 0);
   ledcAttachChannel(PIN_TILT, 50, SERVO_BITS, 1);
   // Laser 5 V : rouge sur 5V, bleu sur la broche, qui l'allume en passant à 0 (sortie inversée).
-  // Éteint = broche à 3,3 V : il ne reste que 1,7 V aux bornes du module, sous son seuil.
+  // Drain ouvert : éteint, la broche est en l'air et aucun courant ne passe (en la tenant à 3,3 V il
+  // resterait 1,7 V aux bornes du module, pile son seuil mesuré).
   ledcAttachChannel(PIN_LASER, 2000, LASER_BITS, 2);
   ledcOutputInvert(PIN_LASER, true);
+  gpio_od_enable((gpio_num_t) PIN_LASER);
   ledcWrite(PIN_PAN, 0);
   ledcWrite(PIN_TILT, 0);
   ledcWrite(PIN_LASER, 0);

@@ -124,7 +124,9 @@ USB-C ── ESP32-C6 Super Mini
 - Le laser est alimenté en 5 V et c'est la broche GPIO20 qui ferme son circuit côté masse : le firmware l'allume
   en mettant la broche à 0 (sortie inversée, firmware 1.5.0 ou plus récent). **Mets le firmware à jour avant de
   brancher le laser ainsi** : avec un firmware plus ancien, il resterait allumé en permanence.
-- Mesure le courant du laser sous 5 V avant de le câbler : jusqu'à ~30 mA, c'est bon en direct.
+  Éteinte, la broche est laissée en l'air (drain ouvert) : aucun courant ne passe dans le laser.
+- Mesure le courant du laser sous 5 V avant de le câbler : jusqu'à ~30 mA, c'est bon en direct (23 mA mesurés
+  sur le module de l'annonce).
   Au-delà, intercale un transistor (un IRLZ44N convient : grille sur GPIO20 avec 10 kΩ vers GND,
   source au GND, drain au fil bleu, fil rouge au 5V) et retire l'inversion de la sortie.
 - Les broches sont modifiables en tête du YAML (`pin_pan`, `pin_tilt`, `pin_laser`).

@@ -23,7 +23,7 @@ substitutions:
   # Brochage (bord droit du Super Mini, à côté de 5V / GND / 3V3)
   pin_pan: GPIO18
   pin_tilt: GPIO19
-  pin_laser: GPIO20
+  pin_laser: "20"   # numéro seul, sans « GPIO » (il sert aussi dans le code)
   # Sens de rotation : mettre -1.0 si l'axe part à l'envers
   pan_dir: "1.0"
   tilt_dir: "1.0"
@@ -53,9 +53,15 @@ esphome:
   # Moteur de proie partagé avec le firmware autonome : copier proie.h à côté de ce fichier
   includes:
     - proie.h
+    - <driver/gpio.h>
   on_boot:
     priority: -100
     then:
+      # Broche du laser en drain ouvert, courant maximal : éteinte, elle est en l'air
+      # et aucun courant ne passe dans le laser
+      - lambda: |-
+          gpio_od_enable((gpio_num_t) ${pin_laser});
+          gpio_set_drive_capability((gpio_num_t) ${pin_laser}, GPIO_DRIVE_CAP_3);
       - light.turn_off: laser
       - script.execute: park
       - script.execute: publish_zones
