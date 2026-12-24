@@ -172,7 +172,7 @@ de l'axe du servo commence environ 1,6 mm sous le dessus du palonnier.
   le palonnier. Dimensionnée pour un **MG90S** : boîtier dépassant de 1,4 mm du flanc de la tête, axe à 5,69 mm.
   Pour un SG90, paramètres `tilt_boss_proud` 2,4 et `tilt_shaft_proud` 6,8.
 - **Pan** : empreinte sous la barre. Le palonnier s'y pousse droit par le dessous. Près du bout, le bras est pincé
-  entre un appui fixe (flanc avant) et une paroi à ressort (flanc arrière, 1,2 mm d'épaisseur, dessinée 0,35 mm dans
+  entre un appui fixe (flanc avant) et une paroi à ressort (flanc arrière, 1,2 mm d'épaisseur, dessinée 0,55 mm dans
   la place du bras, paramètre `pan_pinch`). Les deux sont des parois verticales à l'impression, donc à la bonne cote.
   La hauteur est donnée à un seul endroit : un cône autour de la vis, où s'assoit le moyeu. Aucune surface pontée ne
   touche le palonnier, pour que la fourche reste d'aplomb. Une **vis longue de 8 mm sous tête** traverse la barre et serre le tout
