@@ -184,7 +184,7 @@ function fill(){
  const o=[...$('#tzs').options].find(o=>o.value==C.tz);$('#tzs').value=o?C.tz:'';$('#tz').value=C.tz;$('#tz').style.display=o?'none':'block';
  wheres($('#where'),true);$('#where').value=C.where;limits();outs();sched();forb();spots();
 }
-async function save(o){const r=await api('config',o);if(r){C=r;limits();nextSched()}}
+async function save(o){const r=await api('config',o);if(r&&r.rect){C=r;limits();nextSched()}else alert('Non enregistré : la tourelle n\'a pas répondu. Réessayez.')}
 function pats(sel,rnd){sel.innerHTML=(rnd?'<option value="-1">Au hasard</option>':'')+P.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}
 function wheres(sel,aim){let h='<option value="-1">Au hasard, dans la zone autorisée</option><option value="0">Au centre de la zone autorisée</option>';
  for(let i=1;i<=4;i++)if(C.spotMask>>(i-1)&1)h+=`<option value="${i}">${esc(spotName(i))}</option>`;
@@ -197,6 +197,7 @@ function spots(){const h=$('#spots');h.innerHTML='';for(let i=1;i<=4;i++){const 
  d.querySelector('input').onchange=async e=>upd(await api('spot',{i,op:'name',name:e.target.value}));
  d.onclick=async e=>{const o=e.target.dataset.o;if(!o)return;if(o=='go'){aimT=0;aim(C.spots[2*i-2],C.spots[2*i-1]);redraw();return}upd(await api('spot',{i,op:o}))};h.appendChild(d)}}
 // Programmes
+let scT=0;
 function sched(){
  const h=$('#sched');h.innerHTML='';
  C.sched.forEach((s,i)=>{
@@ -207,11 +208,14 @@ function sched(){
   <div class="row"><div><label>Où jouer</label><select data-f="where"></select></div><div><label>Surface (m, 0 = comme Jeu)</label><input type="number" min="0" max="4" step="0.25" value="${s.size||0}" data-f="size"></div></div>
   <div class="row"><div><label>Intensité (%)</label><input type="number" min="10" max="100" step="5" value="${s.intensity}" data-f="intensity"></div><div><label>Retard au hasard (min)</label><input type="number" min="0" max="120" value="${s.jitter}" data-f="jitter"></div></div>`;
   const q=f=>d.querySelector(`select[data-f=${f}]`);pats(q('pattern'),true);q('pattern').value=s.pattern;durs(q('duration'));q('duration').value=DUR[durI(s.duration)];wheres(q('where'),false);q('where').value=s.where||0;
-  d.addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;
-   if(f=='on')s.on=e.target.checked;else if(f=='time'){const[a,b]=e.target.value.split(':');s.hour=+a||0;s.minute=+b||0}else s[f]=+e.target.value;
-   save({sched:C.sched})});
+  // C.sched est remplacé à chaque enregistrement : on modifie toujours le programme i de la liste actuelle
+  // Enregistré dès la saisie (après une courte pause), sans attendre qu'on quitte le champ
+  const chg=e=>{const f=e.target.dataset.f,s=C.sched[i];if(!f||f=='del'||!s)return;
+   if(f=='on')s.on=e.target.checked;else if(f=='time'){if(!e.target.value)return;const[a,b]=e.target.value.split(':');s.hour=+a||0;s.minute=+b||0}else{if(e.target.value==='')return;s[f]=+e.target.value}
+   clearTimeout(scT);if(e.type=='change')save({sched:C.sched});else scT=setTimeout(()=>save({sched:C.sched}),700)};
+  d.addEventListener('input',chg);d.addEventListener('change',chg);
   d.addEventListener('click',e=>{const t=e.target;
-   if(t.dataset.d!==undefined){s.days^=1<<+t.dataset.d;t.classList.toggle('act');save({sched:C.sched})}
+   if(t.dataset.d!==undefined){const s=C.sched[i];s.days^=1<<+t.dataset.d;t.classList.toggle('act');save({sched:C.sched})}
    else if(t.dataset.f=='del'){C.sched.splice(i,1);save({sched:C.sched}).then(sched)}});
   h.appendChild(d)});
  if(!C.sched.length)h.innerHTML='<div class="mut">Aucun programme pour l\'instant.</div>';
