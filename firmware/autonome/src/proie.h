@@ -21,7 +21,7 @@ enum Etat : uint8_t {
   CERCLE,     // tourne en rond
   FRETILLE,   // va-et-vient rapide sur place
   CACHE,      // disparaît (laser éteint) et ressort ailleurs
-  GUETTE,     // pointe le nez : clignote sur place
+  GUETTE,     // pointe le nez : petits déplacements sur place, sans s'éteindre
   FEINTE,     // part d'un côté, s'arrête net, repart ailleurs
   FUIT,       // traverse la surface de jeu à toute vitesse
   N_ETATS
@@ -194,11 +194,11 @@ class Moteur {
         // Elle ressort le plus souvent ailleurs
         if (r() < 0.65f) viser(0.3f, fminf(0.9f, 1.5f * R_));
         vmax_ = 1.0f;
-        reste_ = entre(0.8f, 3.0f) * (1.0f - 0.4f * I_);
+        reste_ = entre(2.0f, 3.0f);  // une vraie disparition, jamais un clignotement
         break;
       case GUETTE:
-        sousPas_ = 2 + (int) (r() * 1.99f);  // nombre de clignotements
-        chrono_ = entre(0.12f, 0.30f);
+        sousPas_ = 2 + (int) (r() * 1.99f);  // nombre de petits déplacements
+        chrono_ = entre(0.4f, 0.9f);
         visible_ = true;
         tx_ = x_;
         ty_ = y_;
@@ -286,19 +286,13 @@ class Moteur {
       case GUETTE:
         chrono_ -= dt;
         if (chrono_ <= 0) {
-          if (visible_) {
-            visible_ = false;
-            chrono_ = entre(0.25f, 0.6f);
-            if (--sousPas_ <= 0) reste_ = chrono_;  // dernière disparition, puis autre chose
-          } else {
-            visible_ = true;
-            chrono_ = entre(0.12f, 0.30f);
-            // Elle ressort à quelques centimètres
-            float nx = x_ + entre(-0.05f, 0.05f), ny = y_ + entre(-0.05f, 0.05f);
-            if (ok(nx, ny)) {
-              tx_ = nx;
-              ty_ = ny;
-            }
+          // Elle bouge de quelques centimètres, laser allumé (le laser ne clignote jamais)
+          chrono_ = entre(0.4f, 0.9f);
+          if (--sousPas_ <= 0) reste_ = chrono_;
+          float nx = x_ + entre(-0.05f, 0.05f), ny = y_ + entre(-0.05f, 0.05f);
+          if (ok(nx, ny)) {
+            tx_ = nx;
+            ty_ = ny;
           }
         }
         break;

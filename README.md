@@ -481,7 +481,7 @@ Les zones sont des angles : si tu déplaces la tourelle, il faut les refaire.
 **Comment le point se comporte.** Il joue une proie, au sol, à des vitesses réelles : le plus souvent à l'affût
 (immobile, avec de rares tressaillements), il rampe, part en sprint court, trottine nerveusement, tourne en rond,
 frétille sur place, feinte (part, s'arrête net, repart ailleurs), fuit à l'autre bout de la surface, **se cache**
-(laser éteint, il ressort ailleurs) ou **guette** (il clignote sur place). Après une course il se fige souvent.
+(laser éteint, il ressort ailleurs) ou **guette** (il petits déplacements sur place, sans s'éteindre). Après une course il se fige souvent.
 À 50 % d'intensité, en simulation sur 10 minutes et une surface de 1,2 m : environ 0,25 m/s en moyenne, 1,6 m/s en
 pointe, immobile un peu plus de la moitié du temps, visible près de 90 % du temps (70 % en « Cache-cache »).
 Ces chiffres viennent d'une simulation, pas d'un essai avec un chat.

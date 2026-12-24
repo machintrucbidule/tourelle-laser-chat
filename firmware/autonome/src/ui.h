@@ -84,7 +84,10 @@ nav button b{display:block;font-size:20px;font-weight:400}
  <div class="card"><h2>Ma pièce</h2>
   <canvas id="mapR" width="540" height="360"></canvas>
   <div id="rm0">
-   <div class="mut" id="zinfo" style="margin:8px 0"></div>
+   <small>Vue de dessus, en mètres. Touchez pour viser, ou utilisez la croix.</small>
+   <div class="cross" data-m="aim"></div>
+   <div class="row" style="margin-top:8px"><button id="las2">Laser</button></div>
+   <div class="mut" id="zinfo" style="margin:10px 0 8px"></div>
    <div class="row"><button class="pri" id="rgo">Régler ma pièce</button><button id="ztrace">Montrer le contour</button></div>
   </div>
   <div id="rm1" style="display:none">
@@ -97,13 +100,6 @@ nav button b{display:block;font-size:20px;font-weight:400}
    <div class="row" style="margin-top:8px"><button id="rend">Enregistrer</button><button id="rnew">Tout refaire</button><button class="bad" id="rno">Annuler</button></div>
    <div class="row" style="margin-top:8px"><button id="las3">Laser</button></div>
   </div>
- </div>
- <div class="card"><h2>Viser</h2>
-  <p class="hint">Pour placer les endroits de jeu et les zones interdites ci-dessous.</p>
-  <canvas id="map2" width="540" height="360"></canvas>
-  <small>La pièce en angles : elle y paraît déformée, sa vraie forme est au-dessus. Touchez pour viser.</small>
-  <div class="cross" data-m="aim"></div>
-  <div class="row" style="margin-top:8px"><button id="las2">Laser</button></div>
  </div>
  <div class="card"><h2>Endroits de jeu</h2>
   <p class="hint">Des endroits nommés où lancer un jeu. Visez l'endroit, puis « Placer ici ».</p>
@@ -188,7 +184,7 @@ function fill(){
  const o=[...$('#tzs').options].find(o=>o.value==C.tz);$('#tzs').value=o?C.tz:'';$('#tz').value=C.tz;$('#tz').style.display=o?'none':'block';
  wheres($('#where'),true);$('#where').value=C.where;limits();outs();sched();forb();spots();
 }
-async function save(o){const r=await api('config',o);if(r){C=r;limits()}}
+async function save(o){const r=await api('config',o);if(r){C=r;limits();nextSched()}}
 function pats(sel,rnd){sel.innerHTML=(rnd?'<option value="-1">Au hasard</option>':'')+P.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}
 function wheres(sel,aim){let h='<option value="-1">Au hasard, dans la zone autorisée</option><option value="0">Au centre de la zone autorisée</option>';
  for(let i=1;i<=4;i++)if(C.spotMask>>(i-1)&1)h+=`<option value="${i}">${esc(spotName(i))}</option>`;
@@ -196,10 +192,10 @@ function wheres(sel,aim){let h='<option value="-1">Au hasard, dans la zone autor
 function durs(sel){sel.innerHTML=DUR.map(v=>`<option value="${v}">${fmtD(v)}</option>`).join('')}
 // Endroits de jeu
 function spots(){const h=$('#spots');h.innerHTML='';for(let i=1;i<=4;i++){const on=C.spotMask>>(i-1)&1,d=document.createElement('div');d.className='li';
- d.innerHTML=`<input type="text" maxlength="16" placeholder="Nom (ex. Tapis du salon)" value="${esc((C.spotNames&&C.spotNames[i-1])||'')}"><div class="row" style="margin-top:6px"><button class="sm ${on?'act':''}" data-o="set">${on?'Replacer ici':'Placer ici'}</button><button class="sm bad" data-o="clear">Effacer</button></div>`;
- const upd=r=>{if(r&&r.rect){C=r;spots();wheres($('#where'),true);$('#where').value=C.where;sched()}};
+ d.innerHTML=`<input type="text" maxlength="16" placeholder="Nom (ex. Tapis du salon)" value="${esc((C.spotNames&&C.spotNames[i-1])||'')}"><div class="row" style="margin-top:6px"><button class="sm ${on?'act':''}" data-o="set">${on?'Replacer ici':'Placer ici'}</button>${on?'<button class="sm" data-o="go">Y aller</button>':''}<button class="sm bad" data-o="clear">Effacer</button></div>`;
+ const upd=r=>{if(r&&r.rect){C=r;spots();wheres($('#where'),true);$('#where').value=C.where;sched();redraw()}};
  d.querySelector('input').onchange=async e=>upd(await api('spot',{i,op:'name',name:e.target.value}));
- d.onclick=async e=>{const o=e.target.dataset.o;if(!o)return;upd(await api('spot',{i,op:o}))};h.appendChild(d)}}
+ d.onclick=async e=>{const o=e.target.dataset.o;if(!o)return;if(o=='go'){aimT=0;aim(C.spots[2*i-2],C.spots[2*i-1]);redraw();return}upd(await api('spot',{i,op:o}))};h.appendChild(d)}}
 // Programmes
 function sched(){
  const h=$('#sched');h.innerHTML='';
@@ -225,7 +221,8 @@ function nextSched(){
  if(!C.sched||!S.time)return;
  const [hh,mm]=S.time.split(':').map(Number),now=S.wday*1440+hh*60+mm;let best=null;
  C.sched.forEach(s=>{if(!s.on)return;for(let j=0;j<7;j++){if(!(s.days>>j&1))continue;let t=j*1440+s.hour*60+s.minute;if(t<=now)t+=10080;if(!best||t<best.t)best={t,s,j}}});
- $('#next').textContent=best?`${DN[best.j]} à ${String(best.s.hour).padStart(2,'0')}:${String(best.s.minute).padStart(2,'0')} — ${best.s.pattern<0?'au hasard':P[best.s.pattern]}, ${fmtD(best.s.duration)}`:'Aucun programme actif';
+ const m=best?best.t-now:0,dans=m<60?`${m} min`:m<1440?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`:`${Math.floor(m/1440)} j ${Math.floor(m%1440/60)} h`;
+ $('#next').textContent=best?`${DN[best.j]} à ${String(best.s.hour).padStart(2,'0')}:${String(best.s.minute).padStart(2,'0')}, dans ${dans} — ${best.s.pattern<0?'au hasard':P[best.s.pattern]}, ${fmtD(best.s.duration)}`:'Aucun programme actif';
 }
 // Zones interdites
 function forb(){
@@ -252,22 +249,13 @@ function seg(pts,n,sol){const o=[];for(let i=0;i<pts.length;i++){let a=pts[i],b=
  for(let j=0;j<n;j++){const x=a[0]+(b[0]-a[0])*j/n,y=a[1]+(b[1]-a[1])*j/n;o.push(sol?f2a(x,y):[x,y])}}return o}
 function outline(){const n=C.zone.length/2;if(n>=3){const q=[];for(let i=0;i<n;i++)q.push([C.zone[2*i],C.zone[2*i+1]]);return seg(q,10,true)}
  const b=bbox();return seg([[b[0],b[2]],[b[1],b[2]],[b[1],b[3]],[b[0],b[3]]],12)}
-// Carte. o.full : toute la course de la tourelle, en angles (onglet Zones : on doit pouvoir viser partout,
-// murs compris). Sinon : vue de dessus en mètres, cadrée sur la zone autorisée ; o.disk : surface de jeu.
+// Carte : vue de dessus en mètres, cadrée sur la zone autorisée ; o.disk : surface de jeu.
 // Course réelle de la tourelle, arrondie vers l'intérieur au quart de degré
 function lim(){const l=C.lim||[-90,90,-90,30];return[Math.ceil(l[0]*4)/4,Math.floor(l[1]*4)/4,Math.ceil(l[2]*4)/4,Math.floor(l[3]*4)/4]}
 function draw(cv,o){
  const g=cv.getContext('2d'),W=cv.width,H=cv.height;let PX;
  g.clearRect(0,0,W,H);g.lineWidth=1;g.font='13px system-ui';
- if(o.full){cv._plan=null;
-  const L=lim();
-  PX=(p,t)=>[(p-L[0])/(L[1]-L[0])*W,(L[3]-t)/(L[3]-L[2])*H];
-  g.strokeStyle='#30343b';g.fillStyle='#6b717b';
-  for(let a=-120;a<=120;a+=30)if(a>L[0]&&a<L[1]){const X=PX(a,0)[0];g.beginPath();g.moveTo(X,0);g.lineTo(X,H);g.stroke();g.fillText(a?Math.abs(a)+'°':'devant',X+4,H-6)}
-  for(let t=-90;t<=30;t+=30)if(t>L[2]&&t<L[3]){g.beginPath();g.moveTo(0,PX(0,t)[1]);g.lineTo(W,PX(0,t)[1]);g.stroke()}
-  if(L[3]>0)g.fillText('horizon',6,PX(0,0)[1]-5);
-  g.fillText('gauche',6,14);g.fillText('droite',W-46,14);
- }else{
+ {
   const f=outline().map(q=>a2f(q[0],q[1]));
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   f.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
@@ -305,18 +293,19 @@ function draw(cv,o){
  // Visée actuelle
  if(S.pan!==undefined){const c=PX(S.pan,S.tilt);g.beginPath();g.arc(c[0],c[1],7,0,7);g.fillStyle=S.laser?'#ff4030':'#9aa0aa';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
 }
-function redraw(){if(!C.rect)return;draw($('#map0'),{disk:true});draw($('#map2'),{full:true});rm?drawRoom():draw($('#mapR'),{})}
+function redraw(){if(!C.rect)return;draw($('#map0'),{disk:true});rm?drawRoom():draw($('#mapR'),{})}
 function aim(p,t){const n=Date.now();aimAt=n;S.pan=+p;S.tilt=+t;$('#pan').value=p;$('#tilt').value=t;outs();if(n-aimT<120)return;aimT=n;api('aim',{pan:+p,tilt:+t})}
 function mapAim(e,cv){const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;let p,t;
- if(cv._plan){const P=cv._plan,q=f2a(P.xm+(fx-.5)*cv.width/P.sc,Math.max(P.ym-(fy-.5)*cv.height/P.sc,0.02));p=q[0];t=q[1]}
- const L=lim();if(!cv._plan){p=L[0]+fx*(L[1]-L[0]);t=L[3]-fy*(L[3]-L[2])}
+ {const P=cv._plan,q=f2a(P.xm+(fx-.5)*cv.width/P.sc,Math.max(P.ym-(fy-.5)*cv.height/P.sc,0.02));p=q[0];t=q[1]}
+ const L=lim();
  p=Math.max(L[0],Math.min(L[1],Math.round(p*4)/4));t=Math.max(L[2],Math.min(L[3],Math.round(t*4)/4));
  S.pan=p;S.tilt=t;aim(p,t);redraw()}
 // Montre la surface de jeu au laser : il en fait vite le tour pendant 1,5 s
 const show=()=>{if(!S.playing&&+$('#where').value!=-1)api('surface',{where:+$('#where').value,size:C.playSize})};
 // Fin d'une visée : on envoie la position finale
 async function aimEnd(){aimT=0;await api('aim',{pan:S.pan,tilt:S.tilt})}
-['#map0','#map2'].forEach(q=>{const cv=$(q);cv.addEventListener('pointerdown',e=>{drag=q;mapAim(e,cv)});cv.addEventListener('pointermove',e=>{if(drag)mapAim(e,cv)})});
+// Toucher une carte vise l'endroit touché (sauf « Ma pièce » pendant son réglage : on y sélectionne un point)
+['#map0','#mapR'].forEach(q=>{const cv=$(q);cv.addEventListener('pointerdown',e=>{if(rm)return;drag=q;mapAim(e,cv)});cv.addEventListener('pointermove',e=>{if(drag==q)mapAim(e,cv)})});
 addEventListener('pointerup',()=>{if(drag&&drag!='nu'){const m0=drag=='#map0';drag=false;aimEnd(m0)}});
 ['pan','tilt'].forEach(k=>{$('#'+k).addEventListener('input',()=>aim($('#pan').value,$('#tilt').value));$('#'+k).addEventListener('change',()=>aimEnd(true))});
 // État
