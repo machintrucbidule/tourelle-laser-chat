@@ -80,7 +80,7 @@ nav button b{display:block;font-size:20px;font-weight:400}
 <section id="t1">
  <div class="card"><h2>Viser</h2>
   <canvas id="map2" width="540" height="360"></canvas>
-  <small>Vue de dessus, en mètres. Touchez pour amener le point laser, flèches pour ajuster.</small>
+  <small>Vue de dessus, en mètres. Touchez pour amener le point laser. Flèches : un appui pour ajuster finement, maintenir pour aller vite.</small>
   <div class="row" style="margin-top:10px"><button class="nu" data-n="-1,0">&#9664;</button><button class="nu" data-n="0,1">&#9650;</button><button class="nu" data-n="0,-1">&#9660;</button><button class="nu" data-n="1,0">&#9654;</button></div>
   <div class="row" style="margin-top:8px"><button id="las2">Laser</button></div>
  </div>
@@ -257,7 +257,7 @@ function draw(cv,o){
  if(o.wide){f.push([-2,0],[2,3]);if(S.tilt<-8)f.push(a2f(S.pan,S.tilt))}
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
  f.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
- const m=o.wide?0.7:0.25,sc=Math.min(W/(x1-x0+2*m),H/(y1-y0+2*m)),xm=(x0+x1)/2,ym=(y0+y1)/2;
+ const m=o.wide?0.7:0.25,sc=Math.min(W/(x1-x0+2*m),H/(y1-y0+2*m)),xm=(x0+x1)/2,ym=y0-m+H/2/sc;
  cv._plan={sc,xm,ym};
  const FX=(x,y)=>[W/2+(x-xm)*sc,H/2-(y-ym)*sc];
  const PX=(p,t)=>{const q=a2f(p,t);return FX(q[0],q[1])};
@@ -291,17 +291,17 @@ function draw(cv,o){
  if(S.pan!==undefined){const c=PX(S.pan,S.tilt);g.beginPath();g.arc(c[0],c[1],7,0,7);g.fillStyle=S.laser?'#ff4030':'#9aa0aa';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
 }
 function redraw(){if(!C.rect)return;draw($('#map0'),{disk:true});draw($('#map2'),{wide:true})}
-function aim(p,t){const n=Date.now();$('#pan').value=p;$('#tilt').value=t;outs();if(n-aimT<120)return;aimT=n;api('aim',{pan:+p,tilt:+t})}
+function aim(p,t){const n=Date.now();S.pan=+p;S.tilt=+t;$('#pan').value=p;$('#tilt').value=t;outs();if(n-aimT<120)return;aimT=n;api('aim',{pan:+p,tilt:+t})}
 function mapAim(e,cv){const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
  const P=cv._plan,q=f2a(P.xm+(fx-.5)*cv.width/P.sc,Math.max(P.ym-(fy-.5)*cv.height/P.sc,0.02));let p=q[0],t=q[1];
- p=Math.round(Math.max(-90,Math.min(90,p)));t=Math.round(Math.max(-90,Math.min(30,t)));
+ p=Math.round(Math.max(-90,Math.min(90,p))*4)/4;t=Math.round(Math.max(-90,Math.min(30,t))*4)/4;
  S.pan=p;S.tilt=t;aim(p,t);redraw()}
 // Montre la surface de jeu au laser : il en fait vite le tour pendant 1,5 s
 const show=()=>{if(!S.playing&&+$('#where').value!=-1)api('surface',{where:+$('#where').value,size:C.playSize})};
 // Fin d'une visée : si le jeu a lieu « là où vise la tourelle », la surface vient de bouger
-async function aimEnd(m0){aimT=0;await api('aim',{pan:+$('#pan').value,tilt:+$('#tilt').value});if(m0&&+$('#where').value==9)show()}
+async function aimEnd(m0){aimT=0;await api('aim',{pan:S.pan,tilt:S.tilt});if(m0&&+$('#where').value==9)show()}
 ['#map0','#map2'].forEach(q=>{const cv=$(q);cv.addEventListener('pointerdown',e=>{drag=q;mapAim(e,cv)});cv.addEventListener('pointermove',e=>{if(drag)mapAim(e,cv)})});
-addEventListener('pointerup',()=>{if(drag){const m0=drag=='#map0';drag=false;aimEnd(m0)}});
+addEventListener('pointerup',()=>{if(drag&&drag!='nu'){const m0=drag=='#map0';drag=false;aimEnd(m0)}});
 ['pan','tilt'].forEach(k=>{$('#'+k).addEventListener('input',()=>aim($('#pan').value,$('#tilt').value));$('#'+k).addEventListener('change',()=>aimEnd(true))});
 // État
 async function poll(){
@@ -327,7 +327,14 @@ $('#go').onclick=()=>api('play',{pattern:+$('#pat').value,intensity:C.intensity,
 $('#stop').onclick=$('#park').onclick=()=>api('stop',{}).then(poll);
 $('#las').onclick=$('#las2').onclick=$('#las3').onclick=()=>api('laser',{on:!S.laser}).then(poll);
 // Flèches : un degré à la fois, sur toute la course de la tourelle
-$$('.nu').forEach(b=>b.onclick=()=>{const[dp,dt]=b.dataset.n.split(',').map(Number);S.pan=Math.max(-90,Math.min(90,Math.round(S.pan)+dp));S.tilt=Math.max(-90,Math.min(30,Math.round(S.tilt)+dt));aimT=0;aim(S.pan,S.tilt);redraw()});
+// Flèches : un appui = 0,25°. Maintenues, elles répètent de plus en plus vite (jusqu'à 2° par pas).
+let nuT=0;
+$$('.nu').forEach(b=>{const[dp,dt]=b.dataset.n.split(',').map(Number);let p,t,k;
+ const go=st=>{p=Math.max(-90,Math.min(90,p+dp*st));t=Math.max(-90,Math.min(30,t+dt*st));aimT=0;aim(p,t);redraw()};
+ const rep=()=>{k++;go(k<6?0.25:k<14?1:2);nuT=setTimeout(rep,90)};
+ const end=()=>{if(nuT){clearTimeout(nuT);nuT=0;drag=false;aimT=0;api('aim',{pan:p,tilt:t})}};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(nuT);drag='nu';p=Math.round(S.pan*4)/4;t=Math.round(S.tilt*4)/4;k=0;go(0.25);nuT=setTimeout(rep,400)});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,end))});
 $('#cal').onclick=()=>api('calib',{on:!S.calib}).then(poll);
 $$('#calib [data-a]').forEach(b=>b.onclick=()=>{const[p,t]=b.dataset.a.split(',').map(Number);api('aim',{pan:p,tilt:t}).then(poll)});
 const zone=op=>async()=>{const r=await api('zone',{op});if(r&&r.rect){C=r;limits()}poll()};

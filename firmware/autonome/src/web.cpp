@@ -127,8 +127,8 @@ static void handleSpot() {
   int i = constrain((int) (d["i"] | 1), 1, N_SPOTS) - 1;
   String op = d["op"] | "";
   if (op == "set") {
-    cfg.spots[2 * i] = roundf(turret.pan());
-    cfg.spots[2 * i + 1] = min(roundf(turret.tilt()), -3.0f);
+    cfg.spots[2 * i] = roundf(turret.pan() * 10) / 10;
+    cfg.spots[2 * i + 1] = min(roundf(turret.tilt() * 10) / 10, -3.0f);
     cfg.spotMask |= (1 << i);
   } else if (op == "clear") {
     cfg.spotMask &= ~(1 << i);
@@ -146,8 +146,8 @@ static void handleZone() {
   if (!body(d)) return;
   String op = d["op"] | "";
   if (op == "add" && cfg.zoneN < 8) {
-    cfg.zone[2 * cfg.zoneN] = roundf(turret.pan());
-    cfg.zone[2 * cfg.zoneN + 1] = roundf(turret.tilt());
+    cfg.zone[2 * cfg.zoneN] = roundf(turret.pan() * 10) / 10;
+    cfg.zone[2 * cfg.zoneN + 1] = roundf(turret.tilt() * 10) / 10;
     cfg.zoneN++;
   } else if (op == "undo" && cfg.zoneN > 0) {
     cfg.zoneN--;
@@ -168,12 +168,12 @@ static void handleForbid() {
   int i = constrain((int)(d["i"] | 0), 0, 3);
   String op = d["op"] | "";
   if (op == "a") {
-    cfg.forb[4 * i] = roundf(turret.pan());
-    cfg.forb[4 * i + 1] = roundf(turret.tilt());
+    cfg.forb[4 * i] = roundf(turret.pan() * 10) / 10;
+    cfg.forb[4 * i + 1] = roundf(turret.tilt() * 10) / 10;
     cfg.forbMask |= (1 << i);
   } else if (op == "b") {
-    cfg.forb[4 * i + 2] = roundf(turret.pan());
-    cfg.forb[4 * i + 3] = roundf(turret.tilt());
+    cfg.forb[4 * i + 2] = roundf(turret.pan() * 10) / 10;
+    cfg.forb[4 * i + 3] = roundf(turret.tilt() * 10) / 10;
     cfg.forbMask |= (16 << i);
   } else if (op == "clear") {
     cfg.forbMask &= ~((1 << i) | (16 << i));

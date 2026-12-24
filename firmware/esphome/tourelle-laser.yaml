@@ -403,7 +403,7 @@ number:
     unit_of_measurement: "°"
     min_value: ${mech_pan_min}
     max_value: ${mech_pan_max}
-    step: 1
+    step: 0.25
     initial_value: ${park_pan}
     mode: slider
     set_action:
@@ -422,7 +422,7 @@ number:
     unit_of_measurement: "°"
     min_value: ${mech_tilt_min}
     max_value: ${mech_tilt_max}
-    step: 1
+    step: 0.25
     initial_value: ${park_tilt}
     mode: slider
     set_action:

@@ -276,7 +276,7 @@ Le détail, si tu préfères les commandes ou si ça coince :
   jouer, la taille de la surface, le style, l'intensité et la durée (10 s à 15 min, 2 min par défaut). Dès qu'on change
   l'endroit ou la taille, le laser fait vite le tour de la surface pendant 1,5 s pour la montrer au sol.
   En dessous, la visée manuelle : toucher la carte pour viser, curseurs limités à la zone autorisée, laser, repos.
-- **Zones** : la même vue de dessus, en plus large, et quatre flèches pour déplacer le point d'un degré. Contour de la zone autorisée (3 à 8 coins), 4 endroits de jeu à nommer et placer,
+- **Zones** : la même vue de dessus, en plus large, et des flèches pour déplacer le point (0,25° par appui, rapide si on les maintient). Contour de la zone autorisée (3 à 8 coins), 4 endroits de jeu à nommer et placer,
   4 zones interdites. Les endroits apparaissent sur les cartes.
 - **Programmes** : jusqu'à 12, chacun avec heure, jours, style (ou « au hasard »), durée, endroit (ou « au hasard »),
   surface, intensité et retard aléatoire au départ. Un programme ne coupe jamais un jeu ou une calibration en cours.
