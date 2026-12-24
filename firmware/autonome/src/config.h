@@ -50,7 +50,7 @@ struct Schedule {
 struct Config {
   char wifiSsid[33] = "";
   char wifiPass[65] = "";
-  char host[33] = "tourelle-laser";
+  char host[33] = "laser";
   char tz[48] = "CET-1CEST,M3.5.0,M10.5.0/3";  // Europe/Paris
 
   // Calibration des servos
@@ -69,9 +69,9 @@ struct Config {
 
   // Surface de jeu : diamètre au sol (m), hauteur de la tourelle (m), centre par défaut,
   // et jusqu'à 4 emplacements enregistrés (pan, tilt)
-  float playSize = 1.2f;
+  float playSize = 1.5f;
   float height = 2.0f;
-  int where = WHERE_ZONE;
+  int where = WHERE_RANDOM;
   uint8_t spotMask = 0;
   float spots[2 * N_SPOTS] = {0};
   char spotNames[N_SPOTS][17] = {"", "", "", ""};
@@ -80,7 +80,7 @@ struct Config {
   int pattern = 0;
   int intensity = 50;
   int duration = 120;     // secondes (10 à 900)
-  int laserPower = 100;   // %
+  int laserPower = 70;    // %
   int laserTimeout = 3;   // minutes en manuel, 0 = jamais
 
   bool setupDone = false;  // parcours de première configuration terminé

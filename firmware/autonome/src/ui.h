@@ -450,7 +450,7 @@ button{background:#d9734a;border-color:#d9734a;color:#fff;font-weight:600}label{
 <label>Réseau</label><select id="l"><option value="">Recherche…</option></select>
 <input id="s" placeholder="ou saisir le nom du réseau" autocapitalize="off">
 <label>Mot de passe</label><input id="p" type="password">
-<label>Nom d'hôte</label><input id="h" value="tourelle-laser" maxlength="32" autocapitalize="off">
+<label>Nom d'hôte</label><input id="h" value="laser" maxlength="32" autocapitalize="off">
 <button id="b" style="margin-top:18px">Connecter</button><p id="m" style="color:#9aa0aa"></p>
 <script>
 const $=i=>document.getElementById(i);

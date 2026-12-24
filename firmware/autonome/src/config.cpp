@@ -15,7 +15,7 @@ String sanitizeHost(const char *in) {
     else if ((c == '-' || c == ' ' || c == '_') && out.length() > 0 && !out.endsWith("-")) out += '-';
   }
   while (out.endsWith("-")) out.remove(out.length() - 1);
-  if (out.length() == 0) out = "tourelle-laser";
+  if (out.length() == 0) out = "laser";
   return out;
 }
 

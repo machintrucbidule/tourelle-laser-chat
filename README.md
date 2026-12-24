@@ -271,7 +271,7 @@ Le détail, si tu préfères les commandes ou si ça coince :
 1. La tourelle crée un réseau Wi-Fi ouvert **Tourelle-Laser**. Connecte-toi dessus avec ton téléphone :
    une page s'ouvre (sinon, va sur http://192.168.4.1).
 2. Choisis ton réseau, saisis le mot de passe et, si tu veux, un nom d'hôte. La tourelle redémarre.
-3. Reviens sur ton réseau et ouvre **http://tourelle-laser.local** (ou le nom choisi).
+3. Reviens sur ton réseau et ouvre **http://laser.local** (ou le nom choisi).
 4. Un **parcours de configuration** s'ouvre et te guide : montage, hauteur, « Ma pièce » (voir Zones),
    zones interdites, programmes. Il se relance depuis Réglages.
 
