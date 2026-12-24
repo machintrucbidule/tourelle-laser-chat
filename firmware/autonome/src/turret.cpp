@@ -65,7 +65,9 @@ bool Turret::permis(float x, float y, void *ctx) {
   if (Y < 0.03f) return false;  // sous le meuble ou derrière lui
   float p, t;
   proie::solVersAngles(X, Y, cfg.height, p, t);
-  if (p < MECH_PAN_MIN || p > MECH_PAN_MAX || t < MECH_TILT_MIN || t > MECH_TILT_MAX) return false;
+  float p0, p1, t0, t1;
+  course(p0, p1, t0, t1);
+  if (p < p0 || p > p1 || t < t0 || t > t1) return false;
   return self->allowed(p, t);
 }
 
@@ -118,8 +120,10 @@ void Turret::aim(float pan, float tilt) {
   if (play_ || trace_) stop();
   calib_ = false;
   ring_ = false;
-  manPan_ = clampf(pan, MECH_PAN_MIN, MECH_PAN_MAX);
-  manTilt_ = clampf(tilt, MECH_TILT_MIN, MECH_TILT_MAX);
+  float p0, p1, t0, t1;
+  course(p0, p1, t0, t1);
+  manPan_ = clampf(pan, p0, p1);
+  manTilt_ = clampf(tilt, t0, t1);
 }
 
 void Turret::setLaser(bool on) {
@@ -216,7 +220,7 @@ void Turret::writeServos() {
   // Impulsion 0,5 à 2,5 ms sur une période de 20 ms
   auto duty = [](float level) { return (int) ((1500.0f + level * 1000.0f) / 20000.0f * ((1 << SERVO_BITS) - 1)); };
   int dp = duty(lp), dt = duty(lt);
-  if (dp != dutyPan_) {
+  if (dp != dutyPan_ || (calib_ && !attachedPan_)) {
     ledcWrite(PIN_PAN, dp);
     dutyPan_ = dp;
     lastMovePan_ = now;
@@ -225,7 +229,7 @@ void Turret::writeServos() {
     ledcWrite(PIN_PAN, 0);
     attachedPan_ = false;
   }
-  if (dt != dutyTilt_) {
+  if (dt != dutyTilt_ || (calib_ && !attachedTilt_)) {
     ledcWrite(PIN_TILT, dt);
     dutyTilt_ = dt;
     lastMoveTilt_ = now;
@@ -234,9 +238,7 @@ void Turret::writeServos() {
     ledcWrite(PIN_TILT, 0);
     attachedTilt_ = false;
   }
-  // Un servo détaché doit être réattaché si la consigne revient à la même valeur plus tard
-  if (!attachedPan_) dutyPan_ = -1;
-  if (!attachedTilt_) dutyTilt_ = -1;
+  // Un servo détaché le reste tant que sa consigne ne change pas (sauf en calibration, où il doit tenir)
 }
 
 void Turret::tick() {
@@ -311,8 +313,10 @@ void Turret::tick() {
     setLaser(false);
   }
 
-  tgtPan = clampf(tgtPan, MECH_PAN_MIN, MECH_PAN_MAX);
-  tgtTilt = clampf(tgtTilt, MECH_TILT_MIN, MECH_TILT_MAX);
+  float p0, p1, t0, t1;
+  course(p0, p1, t0, t1);
+  tgtPan = clampf(tgtPan, p0, p1);
+  tgtTilt = clampf(tgtTilt, t0, t1);
 
   // Déplacement en ligne droite à vitesse angulaire limitée
   float dp = tgtPan - curPan_, dtl = tgtTilt - curTilt_;

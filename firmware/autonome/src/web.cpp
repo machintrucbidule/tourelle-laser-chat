@@ -26,6 +26,14 @@ static void sendJson(JsonDocument &d) {
 static void sendConfig() {
   JsonDocument d;
   configToJson(d);
+  // Course réelle de la tourelle (d'après la calibration), pour la carte de Zones
+  float p0, p1, t0, t1;
+  course(p0, p1, t0, t1);
+  JsonArray l = d["lim"].to<JsonArray>();
+  l.add(p0);
+  l.add(p1);
+  l.add(t0);
+  l.add(t1);
   sendJson(d);
 }
 static void sendOk() { server.send(200, "application/json", "{\"ok\":true}"); }

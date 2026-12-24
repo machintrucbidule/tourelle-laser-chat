@@ -80,7 +80,7 @@ nav button b{display:block;font-size:20px;font-weight:400}
 <section id="t1">
  <div class="card"><h2>Viser</h2>
   <canvas id="map2" width="540" height="360"></canvas>
-  <small>Toute la course de la tourelle, en angles : la pièce y paraît déformée, sa vraie forme est dans Jeu. Touchez pour viser. Flèches : un appui pour ajuster finement, maintenir pour aller vite.</small>
+  <small>Toute la course des servos, d'un bout à l'autre, en angles : la pièce y paraît déformée, sa vraie forme est dans Jeu. Touchez pour viser. Flèches : un appui pour ajuster finement, maintenir pour aller vite.</small>
   <div class="row" style="margin-top:10px"><button class="nu" data-n="-1,0">&#9664;</button><button class="nu" data-n="0,1">&#9650;</button><button class="nu" data-n="0,-1">&#9660;</button><button class="nu" data-n="1,0">&#9654;</button></div>
   <div class="row" style="margin-top:8px"><button id="las2">Laser</button></div>
  </div>
@@ -250,15 +250,18 @@ function outline(){const n=C.zone.length/2;if(n>=3){const q=[];for(let i=0;i<n;i
  const b=bbox();return seg([[b[0],b[2]],[b[1],b[2]],[b[1],b[3]],[b[0],b[3]]],12)}
 // Carte. o.full : toute la course de la tourelle, en angles (onglet Zones : on doit pouvoir viser partout,
 // murs compris). Sinon : vue de dessus en mètres, cadrée sur la zone autorisée ; o.disk : surface de jeu.
+// Course réelle de la tourelle, arrondie vers l'intérieur au quart de degré
+function lim(){const l=C.lim||[-90,90,-90,30];return[Math.ceil(l[0]*4)/4,Math.floor(l[1]*4)/4,Math.ceil(l[2]*4)/4,Math.floor(l[3]*4)/4]}
 function draw(cv,o){
  const g=cv.getContext('2d'),W=cv.width,H=cv.height;let PX;
  g.clearRect(0,0,W,H);g.lineWidth=1;g.font='13px system-ui';
  if(o.full){cv._plan=null;
-  PX=(p,t)=>[(p+90)/180*W,(30-t)/120*H];
-  g.strokeStyle='#30343b';
-  for(let a=-90;a<=90;a+=30){g.beginPath();g.moveTo(PX(a,0)[0],0);g.lineTo(PX(a,0)[0],H);g.stroke()}
-  for(let t=-90;t<=30;t+=30){g.beginPath();g.moveTo(0,PX(0,t)[1]);g.lineTo(W,PX(0,t)[1]);g.stroke()}
-  g.fillStyle='#6b717b';g.fillText('horizon',6,PX(0,0)[1]-5);g.fillText('pied du meuble',6,H-6);
+  const L=lim();
+  PX=(p,t)=>[(p-L[0])/(L[1]-L[0])*W,(L[3]-t)/(L[3]-L[2])*H];
+  g.strokeStyle='#30343b';g.fillStyle='#6b717b';
+  for(let a=-120;a<=120;a+=30)if(a>L[0]&&a<L[1]){const X=PX(a,0)[0];g.beginPath();g.moveTo(X,0);g.lineTo(X,H);g.stroke();g.fillText(a?Math.abs(a)+'°':'devant',X+4,H-6)}
+  for(let t=-90;t<=30;t+=30)if(t>L[2]&&t<L[3]){g.beginPath();g.moveTo(0,PX(0,t)[1]);g.lineTo(W,PX(0,t)[1]);g.stroke()}
+  if(L[3]>0)g.fillText('horizon',6,PX(0,0)[1]-5);
   g.fillText('gauche',6,14);g.fillText('droite',W-46,14);
  }else{
   const f=outline().map(q=>a2f(q[0],q[1]));
@@ -302,8 +305,8 @@ function redraw(){if(!C.rect)return;draw($('#map0'),{disk:true});draw($('#map2')
 function aim(p,t){const n=Date.now();S.pan=+p;S.tilt=+t;$('#pan').value=p;$('#tilt').value=t;outs();if(n-aimT<120)return;aimT=n;api('aim',{pan:+p,tilt:+t})}
 function mapAim(e,cv){const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;let p,t;
  if(cv._plan){const P=cv._plan,q=f2a(P.xm+(fx-.5)*cv.width/P.sc,Math.max(P.ym-(fy-.5)*cv.height/P.sc,0.02));p=q[0];t=q[1]}
- else{p=-90+fx*180;t=30-fy*120}
- p=Math.round(Math.max(-90,Math.min(90,p))*4)/4;t=Math.round(Math.max(-90,Math.min(30,t))*4)/4;
+ const L=lim();if(!cv._plan){p=L[0]+fx*(L[1]-L[0]);t=L[3]-fy*(L[3]-L[2])}
+ p=Math.max(L[0],Math.min(L[1],Math.round(p*4)/4));t=Math.max(L[2],Math.min(L[3],Math.round(t*4)/4));
  S.pan=p;S.tilt=t;aim(p,t);redraw()}
 // Montre la surface de jeu au laser : il en fait vite le tour pendant 1,5 s
 const show=()=>{if(!S.playing&&+$('#where').value!=-1)api('surface',{where:+$('#where').value,size:C.playSize})};
@@ -339,7 +342,7 @@ $('#las').onclick=$('#las2').onclick=$('#las3').onclick=()=>api('laser',{on:!S.l
 // Flèches : un appui = 0,25°. Maintenues, elles répètent de plus en plus vite (jusqu'à 2° par pas).
 let nuT=0;
 $$('.nu').forEach(b=>{const[dp,dt]=b.dataset.n.split(',').map(Number);let p,t,k;
- const go=st=>{p=Math.max(-90,Math.min(90,p+dp*st));t=Math.max(-90,Math.min(30,t+dt*st));aimT=0;aim(p,t);redraw()};
+ const go=st=>{const L=lim();p=Math.max(L[0],Math.min(L[1],p+dp*st));t=Math.max(L[2],Math.min(L[3],t+dt*st));aimT=0;aim(p,t);redraw()};
  const rep=()=>{k++;go(k<6?0.25:k<14?1:2);nuT=setTimeout(rep,90)};
  const end=()=>{if(nuT){clearTimeout(nuT);nuT=0;drag=false;aimT=0;api('aim',{pan:p,tilt:t})}};
  b.addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(nuT);drag='nu';p=Math.round(S.pan*4)/4;t=Math.round(S.tilt*4)/4;k=0;go(0.25);nuT=setTimeout(rep,400)});

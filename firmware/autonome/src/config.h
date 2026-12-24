@@ -16,7 +16,8 @@ constexpr int PIN_TILT = 19;
 constexpr int PIN_LASER = 20;
 
 // Butées mécaniques (pan 0 = droit devant ; tilt 0 = horizontal, -90 = vers le bas)
-constexpr float MECH_PAN_MIN = -90.0f, MECH_PAN_MAX = 90.0f;
+// Bornes absolues ; la course réelle vient en plus de la calibration des servos (voir course())
+constexpr float MECH_PAN_MIN = -135.0f, MECH_PAN_MAX = 135.0f;
 constexpr float MECH_TILT_MIN = -90.0f, MECH_TILT_MAX = 30.0f;
 // Tilt quand le servo est au neutre (1,5 ms) et position de repos
 constexpr float TILT_ZERO = -45.0f;
@@ -88,6 +89,16 @@ struct Config {
 };
 
 extern Config cfg;
+
+// Course réelle de la tourelle : tout ce que les servos atteignent entre 0,5 et 2,5 ms d'impulsion,
+// d'après leur calibration (décalage et course), dans les bornes absolues.
+inline void course(float &p0, float &p1, float &t0, float &t1) {
+  const float hp = 9000.0f / cfg.gainPan, ht = 9000.0f / cfg.gainTilt;
+  p0 = fmaxf(MECH_PAN_MIN, -cfg.trimPan - hp);
+  p1 = fminf(MECH_PAN_MAX, -cfg.trimPan + hp);
+  t0 = fmaxf(MECH_TILT_MIN, TILT_ZERO - cfg.trimTilt - ht);
+  t1 = fminf(MECH_TILT_MAX, TILT_ZERO - cfg.trimTilt + ht);
+}
 
 bool configLoad();
 bool configSave();
