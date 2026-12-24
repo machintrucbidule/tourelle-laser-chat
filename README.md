@@ -272,7 +272,7 @@ Le détail, si tu préfères les commandes ou si ça coince :
    une page s'ouvre (sinon, va sur http://192.168.4.1).
 2. Choisis ton réseau, saisis le mot de passe et, si tu veux, un nom d'hôte. La tourelle redémarre.
 3. Reviens sur ton réseau et ouvre **http://tourelle-laser.local** (ou le nom choisi).
-4. Un **parcours de configuration** s'ouvre et te guide : calibration, vérification de la visée, zone autorisée,
+4. Un **parcours de configuration** s'ouvre et te guide : montage, hauteur, « Ma pièce » (voir Zones),
    zones interdites, programmes. Il se relance depuis Réglages.
 
 **Ce que fait l'interface**
@@ -281,13 +281,15 @@ Le détail, si tu préfères les commandes ou si ça coince :
   jouer, la taille de la surface, le style, l'intensité et la durée (10 s à 15 min, 2 min par défaut). Dès qu'on change
   l'endroit ou la taille, le laser fait vite le tour de la surface pendant 1,5 s pour la montrer au sol.
   En dessous, la visée manuelle : toucher la carte pour viser, curseurs limités à la zone autorisée, laser, repos.
-- **Zones** : une carte en angles sur toute la course des servos, d'une butée à l'autre d'après leur calibration, donc au-delà de ±90° si le servo le permet (on peut viser partout, murs compris ; la pièce y paraît déformée ; le mou des fils n'est calculé que pour ±90°), et des flèches pour déplacer le point (0,25° par appui, rapide si on les maintient). Contour de la zone autorisée (3 à 8 coins), 4 endroits de jeu à nommer et placer,
-  4 zones interdites. Les endroits apparaissent sur les cartes.
+- **Zones** : « Ma pièce » règle tout d'un coup. On amène le point laser au pied du meuble, puis dans chaque angle de la pièce
+  (celui à gauche de la tourelle, celui à droite, puis les autres en faisant le tour, 3 à 8 en tout), et on valide chacun.
+  La pièce se dessine vue de dessus au fur et à mesure. Le pied du meuble donne la verticale, les angles forment la zone
+  autorisée : il n'y a aucun chiffre à régler et seule la hauteur de la tourelle est demandée. On vise avec une croix :
+  par direction, un petit pas (0,5°) et un grand (5°). Les tailles en mètres sont approximatives (course normale du servo
+  supposée) ; les angles visés, eux, sont exacts. Puis 4 endroits de jeu à nommer et placer,   4 zones interdites. Les endroits apparaissent sur les cartes.
 - **Programmes** : jusqu'à 12, chacun avec heure, jours, style (ou « au hasard »), durée, endroit (ou « au hasard »),
   surface, intensité et retard aléatoire au départ. Un programme ne coupe jamais un jeu ou une calibration en cours.
-- **Réglages** : hauteur de la tourelle, puissance et extinction du laser, mise à jour, réseau, calibration des servos (repliée :
-  on amène le point laser sur 4 repères avec des flèches et on valide chacun, le long du mur à gauche, à droite, pied du meuble,
-  puis le mur d'en face à la hauteur de la tourelle ; aucun chiffre à régler, le sens de rotation se déduit tout seul), et maintenance : relancer le guide, redémarrer, **réinitialisation
+- **Réglages** : hauteur de la tourelle, puissance et extinction du laser, mise à jour, réseau, calibration des servos (repliée : la mise au neutre pour monter les palonniers). Le laser s'éteint et la tête revient au repos toute seule après quelques minutes sans rien toucher ; tant qu'on vise, les servos tiennent leur position, et maintenance : relancer le guide, redémarrer, **réinitialisation
   d'usine** (efface tout, Wi-Fi compris ; la tourelle repart sur son propre réseau « Tourelle-Laser »).
 
 **Nom d'hôte** : réglable, annoncé au routeur (DHCP) et en mDNS (`nom.local`). Minuscules, chiffres et tirets.

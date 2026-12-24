@@ -123,14 +123,16 @@ void Turret::aim(float pan, float tilt) {
   endRaw();
   calib_ = false;
   ring_ = false;
+  lastCmdMs_ = millis();
   float p0, p1, t0, t1;
-  course(p0, p1, t0, t1);
+  aimLimits(p0, p1, t0, t1);
   manPan_ = clampf(pan, p0, p1);
   manTilt_ = clampf(tilt, t0, t1);
 }
 
 void Turret::setLaser(bool on) {
   if (on && !laserOn_) laserOnMs_ = millis();
+  if (on) lastCmdMs_ = millis();
   laserOn_ = on;
   writeLaser();
 }
@@ -155,6 +157,7 @@ void Turret::setRaw(float levelPan, float levelTilt) {
     rawCurTilt_ = clampf(tiltLevel(curTilt_), -1.0f, 1.0f);
   }
   raw_ = true;
+  lastCmdMs_ = millis();
   rawPan_ = clampf(levelPan, -1.0f, 1.0f);
   rawTilt_ = clampf(levelTilt, -1.0f, 1.0f);
 }
@@ -218,6 +221,16 @@ void Turret::zoneBounds(float &pmin, float &pmax, float &tmin, float &tmax) cons
   }
 }
 
+void Turret::aimLimits(float &p0, float &p1, float &t0, float &t1) const {
+  course(p0, p1, t0, t1);
+  if (cfg.zoneN >= 3) {
+    float pmin, pmax, tmin, tmax;
+    zoneBounds(pmin, pmax, tmin, tmax);
+    p0 = fmaxf(p0, pmin);
+    p1 = fminf(p1, pmax);
+  }
+}
+
 bool Turret::allowed(float p, float t) const {
   return proie::autorise(p, t, cfg.zoneN >= 3 ? cfg.zoneN : 0, cfg.zone, cfg.rect, cfg.forbMask, cfg.forb, FORBID_MARGIN,
                          cfg.height);
@@ -255,7 +268,7 @@ void Turret::writeServos() {
     dutyPan_ = dp;
     lastMovePan_ = now;
     attachedPan_ = true;
-  } else if (attachedPan_ && !calib_ && now - lastMovePan_ > DETACH_MS) {
+  } else if (attachedPan_ && rest_ && !calib_ && now - lastMovePan_ > DETACH_MS) {
     ledcWrite(PIN_PAN, 0);
     attachedPan_ = false;
   }
@@ -264,11 +277,12 @@ void Turret::writeServos() {
     dutyTilt_ = dt;
     lastMoveTilt_ = now;
     attachedTilt_ = true;
-  } else if (attachedTilt_ && !calib_ && now - lastMoveTilt_ > DETACH_MS) {
+  } else if (attachedTilt_ && rest_ && !calib_ && now - lastMoveTilt_ > DETACH_MS) {
     ledcWrite(PIN_TILT, 0);
     attachedTilt_ = false;
   }
-  // Un servo détaché le reste tant que sa consigne ne change pas (sauf en calibration, où il doit tenir)
+  // Le signal n'est coupé qu'en position de repos : tant qu'on vise, les servos tiennent leur position.
+  // Un servo détaché le reste tant que sa consigne ne change pas.
 }
 
 void Turret::tick() {
@@ -278,6 +292,9 @@ void Turret::tick() {
   const float dt = min((now - lastTick_) / 1000.0f, 0.1f);
   lastTick_ = now;
 
+  rest_ = false;
+  // Oublié en visée manuelle (laser allumé ou tête ailleurs qu'au repos) : retour au repos automatique
+  const bool oublie = cfg.laserTimeout > 0 && now - lastCmdMs_ > (uint32_t) cfg.laserTimeout * 60000UL;
   if (calib_) {
     gate_ = false;
     writeLaser();
@@ -287,8 +304,11 @@ void Turret::tick() {
   }
 
   if (raw_) {
-    // Calibration par repères : servos pilotés directement, laser libre
-    if (laserOn_ && cfg.laserTimeout > 0 && now - laserOnMs_ > (uint32_t) cfg.laserTimeout * 60000UL) setLaser(false);
+    // Réglage de la pièce : servos pilotés directement, laser libre
+    if (oublie) {
+      stop();
+      return;
+    }
     const float pas = 1.7f * dt;  // environ 150 °/s
     rawCurPan_ += clampf(rawPan_ - rawCurPan_, -pas, pas);
     rawCurTilt_ += clampf(rawTilt_ - rawCurTilt_, -pas, pas);
@@ -350,9 +370,10 @@ void Turret::tick() {
     proie::solVersAngles(centreX_ + s.x, centreY_ + s.y, cfg.height, tgtPan, tgtTilt);
     speed = VMAX;
     gate = s.visible;
-  } else if (laserOn_ && cfg.laserTimeout > 0 && now - laserOnMs_ > (uint32_t) cfg.laserTimeout * 60000UL) {
-    // Laser oublié allumé en manuel
-    setLaser(false);
+  } else {
+    const bool auRepos = manPan_ == PARK_PAN && manTilt_ == PARK_TILT;
+    if (oublie && (laserOn_ || !auRepos)) stop();
+    rest_ = auRepos && !laserOn_ && fabsf(curPan_ - manPan_) < 0.01f && fabsf(curTilt_ - manTilt_) < 0.01f;
   }
 
   float p0, p1, t0, t1;

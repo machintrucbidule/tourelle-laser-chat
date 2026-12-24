@@ -26,9 +26,9 @@ static void sendJson(JsonDocument &d) {
 static void sendConfig() {
   JsonDocument d;
   configToJson(d);
-  // Course réelle de la tourelle (d'après la calibration), pour la carte de Zones
+  // Limites de la visée manuelle (course des servos, angles de la pièce), pour la carte de Zones
   float p0, p1, t0, t1;
-  course(p0, p1, t0, t1);
+  turret.aimLimits(p0, p1, t0, t1);
   JsonArray l = d["lim"].to<JsonArray>();
   l.add(p0);
   l.add(p1);
@@ -146,17 +146,74 @@ static void handleRaw() {
   sendOk();
 }
 
-// Enregistre les deux repères d'un axe : {"pan":[gauche,droite]} ou {"tilt":[pied du meuble,horizontale]}
-static void handleCalSet() {
+// La pièce, réglée d'un bloc : le pied du meuble puis ses angles, visés en pilotage direct (niveaux des
+// servos). Le pied du meuble donne la verticale ; les deux premiers angles (à gauche puis à droite de la
+// tourelle) orientent la carte ; tous les angles forment la zone autorisée.
+// {"down":[niveauPan,niveauTilt],"pts":[[niveauPan,niveauTilt],...]} (3 à 8 angles)
+static void handleRoom() {
   JsonDocument d;
   if (!body(d)) return;
-  const bool isPan = d["pan"].is<JsonArrayConst>();
-  JsonArrayConst a = isPan ? d["pan"] : d["tilt"];
-  if (a.size() != 2) return sendError("Repères manquants");
-  const float x = a[0], y = a[1];
-  if (isPan ? !calPanOk(x, y) : !calTiltOk(x, y)) return sendError("Ces deux repères sont trop proches l'un de l'autre");
-  if (isPan) cfg.calPan[0] = x, cfg.calPan[1] = y;
-  else cfg.calTilt[0] = x, cfg.calTilt[1] = y;
+  JsonArrayConst dn = d["down"], pts = d["pts"];
+  const int n = pts.size();
+  if (dn.size() != 2 || n < 3 || n > 8) return sendError("Il faut le pied du meuble et 3 à 8 angles");
+  const float oP[2] = {cfg.calPan[0], cfg.calPan[1]}, oT[2] = {cfg.calTilt[0], cfg.calTilt[1]};
+  const float dP = dn[0], dT = dn[1];
+
+  // Bas/haut : zéro au pied du meuble, échelle gardée. Le sens : les angles sont plus haut que lui.
+  float sT = oT[1] - oT[0];
+  int plusHaut = 0;
+  for (int i = 0; i < n; i++) plusHaut += ((float) pts[i][1] - dT) * sT > 0 ? 1 : -1;
+  if (plusHaut < 0) sT = -sT;
+  cfg.calTilt[0] = dT;
+  cfg.calTilt[1] = dT + sT;
+  for (int i = 0; i < n; i++)
+    if (tiltOf(pts[i][1]) > -4.0f) {
+      cfg.calTilt[0] = oT[0], cfg.calTilt[1] = oT[1];
+      return sendError("Un angle est visé trop haut : visez-le au sol");
+    }
+
+  // Gauche/droite : course normale du servo (1 niveau = 90°). Le zéro est choisi pour que le mur du
+  // fond (angle gauche -> angle droit) soit horizontal sur la carte ; le sens, pour que le reste de la
+  // pièce soit devant ce mur.
+  float sg = oP[1] >= oP[0] ? 1.0f : -1.0f;
+  for (int essai = 0; essai < 2; essai++) {
+    cfg.calPan[0] = dP - sg;
+    cfg.calPan[1] = dP + sg;
+    float xl, yl, xr, yr;
+    proie::anglesVersSol(panOf(pts[0][0]), tiltOf(pts[0][1]), cfg.height, xl, yl);
+    proie::anglesVersSol(panOf(pts[1][0]), tiltOf(pts[1][1]), cfg.height, xr, yr);
+    const float phi = atan2f(yr - yl, xr - xl) * 57.29578f;
+    const float zero = dP - sg * phi / 90.0f;
+    cfg.calPan[0] = zero - sg;
+    cfg.calPan[1] = zero + sg;
+    float devant = 0;
+    proie::anglesVersSol(panOf(pts[0][0]), tiltOf(pts[0][1]), cfg.height, xl, yl);
+    for (int i = 2; i < n; i++) {
+      float x, y;
+      proie::anglesVersSol(panOf(pts[i][0]), tiltOf(pts[i][1]), cfg.height, x, y);
+      devant += y - yl;
+    }
+    if (devant >= 0) break;
+    sg = -sg;  // la pièce tombait derrière le mur du fond : le servo tourne dans l'autre sens
+  }
+
+  // Endroits de jeu et zones interdites : gardés au même endroit réel (mêmes positions de servo)
+  auto pan2 = [&](float a) { return panOf(oP[0] + (a + 90.0f) / 180.0f * (oP[1] - oP[0])); };
+  auto tilt2 = [&](float a) { return tiltOf(oT[0] + (a + 90.0f) / 90.0f * (oT[1] - oT[0])); };
+  for (int i = 0; i < N_SPOTS; i++) {
+    cfg.spots[2 * i] = roundf(pan2(cfg.spots[2 * i]) * 10) / 10;
+    cfg.spots[2 * i + 1] = roundf(tilt2(cfg.spots[2 * i + 1]) * 10) / 10;
+  }
+  for (int i = 0; i < 8; i++) {
+    cfg.forb[2 * i] = roundf(pan2(cfg.forb[2 * i]) * 10) / 10;
+    cfg.forb[2 * i + 1] = roundf(tilt2(cfg.forb[2 * i + 1]) * 10) / 10;
+  }
+
+  cfg.zoneN = n;
+  for (int i = 0; i < n; i++) {
+    cfg.zone[2 * i] = roundf(panOf(pts[i][0]) * 10) / 10;
+    cfg.zone[2 * i + 1] = roundf(tiltOf(pts[i][1]) * 10) / 10;
+  }
   configSave();
   sendConfig();
 }
@@ -313,7 +370,7 @@ void webBegin(bool apMode) {
     server.on("/api/laser", HTTP_POST, handleLaser);
     server.on("/api/calib", HTTP_POST, handleCalib);
     server.on("/api/raw", HTTP_POST, handleRaw);
-    server.on("/api/calset", HTTP_POST, handleCalSet);
+    server.on("/api/room", HTTP_POST, handleRoom);
     server.on("/api/zone", HTTP_POST, handleZone);
     server.on("/api/spot", HTTP_POST, handleSpot);
     server.on("/api/forbid", HTTP_POST, handleForbid);

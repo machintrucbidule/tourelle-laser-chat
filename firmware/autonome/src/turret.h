@@ -45,6 +45,8 @@ class Turret {
   bool playCenter(int where, float &pan, float &tilt) const;
   // Vrai si le laser a le droit d'éclairer ce point pendant un jeu
   bool allowed(float p, float t) const;
+  // Limites de la visée manuelle : la course des servos, et en gauche/droite les angles de la pièce
+  void aimLimits(float &p0, float &p1, float &t0, float &t1) const;
 
  private:
   void zoneBounds(float &pmin, float &pmax, float &tmin, float &tmax) const;
@@ -62,6 +64,8 @@ class Turret {
   float rawPan_ = 0, rawTilt_ = 0;        // niveaux demandés
   float rawCurPan_ = 0, rawCurTilt_ = 0;  // niveaux en cours (déplacement à vitesse limitée)
   bool laserOn_ = false, gate_ = true;
+  bool rest_ = false;        // au repos : le signal des servos peut être coupé
+  uint32_t lastCmdMs_ = 0;   // dernier ordre manuel (visée, laser) : retour au repos automatique ensuite
   uint32_t laserOnMs_ = 0;
   int playPattern_ = 0;
   uint32_t playStartMs_ = 0, playDurMs_ = 0;
