@@ -206,7 +206,7 @@ function sched(){
   <div class="days" style="margin-top:8px">${D.map((n,j)=>`<button class="${s.days>>j&1?'act':''}" data-d="${j}">${n}</button>`).join('')}</div>
   <div class="row" style="margin-top:8px"><div><label>Style</label><select data-f="pattern"></select></div><div><label>Durée</label><select data-f="duration"></select></div></div>
   <div class="row"><div><label>Où jouer</label><select data-f="where"></select></div><div><label>Surface (m, 0 = comme Jeu)</label><input type="number" min="0" max="4" step="0.25" value="${s.size||0}" data-f="size"></div></div>
-  <div class="row"><div><label>Intensité (%)</label><input type="number" min="10" max="100" step="5" value="${s.intensity}" data-f="intensity"></div><div><label>Retard au hasard (min)</label><input type="number" min="0" max="120" value="${s.jitter}" data-f="jitter"></div></div>`;
+  <div class="row"><div><label>Intensité (%)</label><input type="number" min="10" max="100" step="5" value="${s.intensity}" data-f="intensity"></div><div><label>Départ décalé au hasard, jusqu'à (min)</label><input type="number" min="0" max="120" value="${s.jitter}" data-f="jitter"></div></div>`;
   const q=f=>d.querySelector(`select[data-f=${f}]`);pats(q('pattern'),true);q('pattern').value=s.pattern;durs(q('duration'));q('duration').value=DUR[durI(s.duration)];wheres(q('where'),false);q('where').value=s.where||0;
   // C.sched est remplacé à chaque enregistrement : on modifie toujours le programme i de la liste actuelle
   // Enregistré dès la saisie (après une courte pause), sans attendre qu'on quitte le champ

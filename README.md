@@ -290,7 +290,7 @@ Le détail, si tu préfères les commandes ou si ça coince :
   par direction, un petit pas (0,5°) et un grand (5°). Les tailles en mètres restent approximatives en profondeur (course
   du servo d'inclinaison supposée normale). Puis 4 endroits de jeu à nommer et placer,   4 zones interdites. Les endroits apparaissent sur les cartes.
 - **Programmes** : jusqu'à 12, chacun avec heure, jours, style (ou « au hasard »), durée, endroit (ou « au hasard »),
-  surface, intensité et retard aléatoire au départ. Un programme ne coupe jamais un jeu ou une calibration en cours.
+  surface, intensité et départ décalé au hasard. Un programme ne coupe jamais un jeu ou une calibration en cours.
 - **Réglages** : hauteur de la tourelle, puissance et extinction du laser, mise à jour, réseau, calibration des servos (repliée : la mise au neutre pour monter les palonniers). Le laser s'éteint et la tête revient au repos toute seule après quelques minutes sans rien toucher ; tant qu'on vise, les servos tiennent leur position, et maintenance : relancer le guide, redémarrer, **réinitialisation
   d'usine** (efface tout, Wi-Fi compris ; la tourelle repart sur son propre réseau « Tourelle-Laser »).
 
