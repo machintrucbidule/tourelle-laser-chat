@@ -27,12 +27,23 @@ void configFromJson(JsonVariantConst d, bool withWifi) {
   if (d["host"].is<const char *>()) strlcpy(cfg.host, sanitizeHost(d["host"]).c_str(), sizeof cfg.host);
   if (d["tz"].is<const char *>() && strlen(d["tz"]) > 0) strlcpy(cfg.tz, d["tz"], sizeof cfg.tz);
 
-  if (!d["trimPan"].isNull()) cfg.trimPan = clampf(d["trimPan"], -25, 25);
-  if (!d["trimTilt"].isNull()) cfg.trimTilt = clampf(d["trimTilt"], -25, 25);
-  if (!d["gainPan"].isNull()) cfg.gainPan = clampf(d["gainPan"], 70, 130);
-  if (!d["gainTilt"].isNull()) cfg.gainTilt = clampf(d["gainTilt"], 70, 130);
-  if (!d["invPan"].isNull()) cfg.invPan = d["invPan"];
-  if (!d["invTilt"].isNull()) cfg.invTilt = d["invTilt"];
+  if (d["calPan"].is<JsonArrayConst>() && d["calPan"].size() == 2) {
+    const float a = d["calPan"][0], b = d["calPan"][1];
+    if (calPanOk(a, b)) cfg.calPan[0] = a, cfg.calPan[1] = b;
+  } else if (!d["gainPan"].isNull()) {
+    // Réglages d'avant la 1.6.0 (décalage, course, inversion) : convertis une fois en repères
+    const float g = (d["invPan"] | false ? -1.0f : 1.0f) * clampf(d["gainPan"], 70, 130) / 100.0f, tr = d["trimPan"] | 0.0f;
+    cfg.calPan[0] = g * (-90.0f + tr) / 90.0f;
+    cfg.calPan[1] = g * (90.0f + tr) / 90.0f;
+  }
+  if (d["calTilt"].is<JsonArrayConst>() && d["calTilt"].size() == 2) {
+    const float a = d["calTilt"][0], b = d["calTilt"][1];
+    if (calTiltOk(a, b)) cfg.calTilt[0] = a, cfg.calTilt[1] = b;
+  } else if (!d["gainTilt"].isNull()) {
+    const float g = (d["invTilt"] | false ? -1.0f : 1.0f) * clampf(d["gainTilt"], 70, 130) / 100.0f, tr = d["trimTilt"] | 0.0f;
+    cfg.calTilt[0] = g * (-90.0f - TILT_ZERO + tr) / 90.0f;
+    cfg.calTilt[1] = g * (0.0f - TILT_ZERO + tr) / 90.0f;
+  }
 
   if (d["rect"].is<JsonArrayConst>() && d["rect"].size() == 4) {
     cfg.rect[0] = clampf(d["rect"][0], MECH_PAN_MIN, MECH_PAN_MAX);
@@ -91,12 +102,8 @@ void configToJson(JsonDocument &d) {
   d["wifiSsid"] = cfg.wifiSsid;
   d["host"] = cfg.host;
   d["tz"] = cfg.tz;
-  d["trimPan"] = cfg.trimPan;
-  d["trimTilt"] = cfg.trimTilt;
-  d["gainPan"] = cfg.gainPan;
-  d["gainTilt"] = cfg.gainTilt;
-  d["invPan"] = cfg.invPan;
-  d["invTilt"] = cfg.invTilt;
+  JsonArray cp = d["calPan"].to<JsonArray>(), ct = d["calTilt"].to<JsonArray>();
+  for (int i = 0; i < 2; i++) cp.add(cfg.calPan[i]), ct.add(cfg.calTilt[i]);
   JsonArray r = d["rect"].to<JsonArray>();
   for (int i = 0; i < 4; i++) r.add(cfg.rect[i]);
   JsonArray z = d["zone"].to<JsonArray>();

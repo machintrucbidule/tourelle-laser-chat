@@ -72,6 +72,7 @@ bool Turret::permis(float x, float y, void *ctx) {
 }
 
 void Turret::startPlay(int style, int intensity, int durationS, float surface, int where) {
+  endRaw();
   if (style < 0 || style >= N_PATTERNS) style = (int) (rnd() * (N_PATTERNS - 0.001f));
   calib_ = false;
   trace_ = false;
@@ -108,6 +109,7 @@ void Turret::startPlay(int style, int intensity, int durationS, float surface, i
 }
 
 void Turret::stop() {
+  endRaw();
   play_ = false;
   trace_ = false;
   ring_ = false;
@@ -118,6 +120,7 @@ void Turret::stop() {
 
 void Turret::aim(float pan, float tilt) {
   if (play_ || trace_) stop();
+  endRaw();
   calib_ = false;
   ring_ = false;
   float p0, p1, t0, t1;
@@ -143,6 +146,30 @@ void Turret::setCalib(bool on) {
   }
 }
 
+void Turret::setRaw(float levelPan, float levelTilt) {
+  if (play_ || trace_) stop();
+  calib_ = false;
+  ring_ = false;
+  if (!raw_) {
+    rawCurPan_ = clampf(panLevel(curPan_), -1.0f, 1.0f);
+    rawCurTilt_ = clampf(tiltLevel(curTilt_), -1.0f, 1.0f);
+  }
+  raw_ = true;
+  rawPan_ = clampf(levelPan, -1.0f, 1.0f);
+  rawTilt_ = clampf(levelTilt, -1.0f, 1.0f);
+}
+
+// Fin du pilotage direct : la visée repart de là où sont les servos, d'après la calibration du moment
+void Turret::endRaw() {
+  if (!raw_) return;
+  raw_ = false;
+  curPan_ = manPan_ = panOf(rawCurPan_);
+  curTilt_ = manTilt_ = tiltOf(rawCurTilt_);
+}
+
+float Turret::levelPan() const { return raw_ ? rawPan_ : clampf(panLevel(curPan_), -1.0f, 1.0f); }
+float Turret::levelTilt() const { return raw_ ? rawTilt_ : clampf(tiltLevel(curTilt_), -1.0f, 1.0f); }
+
 void Turret::traceZone() {
   stop();
   calib_ = false;
@@ -152,7 +179,7 @@ void Turret::traceZone() {
 }
 
 bool Turret::showSurface(int where, float surface) {
-  if (play_ || calib_) return false;
+  if (play_ || calib_ || raw_) return false;
   if (trace_) stop();
   float cp, ct;
   if (!playCenter(where, cp, ct)) return false;
@@ -210,10 +237,13 @@ void Turret::writeServos() {
   float lp, lt;
   if (calib_) {
     lp = lt = 0.0f;
+  } else if (raw_) {
+    lp = rawCurPan_;
+    lt = rawCurTilt_;
   } else {
-    // Angle -> niveau servo (-1..1 = -90°..+90° autour du neutre)
-    lp = (cfg.invPan ? -1.0f : 1.0f) * (curPan_ + cfg.trimPan) / 90.0f * cfg.gainPan / 100.0f;
-    lt = (cfg.invTilt ? -1.0f : 1.0f) * (curTilt_ - TILT_ZERO + cfg.trimTilt) / 90.0f * cfg.gainTilt / 100.0f;
+    // Angle -> niveau servo, d'après les repères de calibration
+    lp = panLevel(curPan_);
+    lt = tiltLevel(curTilt_);
   }
   lp = clampf(lp, -1.0f, 1.0f);
   lt = clampf(lt, -1.0f, 1.0f);
@@ -252,6 +282,18 @@ void Turret::tick() {
     gate_ = false;
     writeLaser();
     // Servos maintenus au neutre (pas de coupure du signal en calibration)
+    writeServos();
+    return;
+  }
+
+  if (raw_) {
+    // Calibration par repères : servos pilotés directement, laser libre
+    if (laserOn_ && cfg.laserTimeout > 0 && now - laserOnMs_ > (uint32_t) cfg.laserTimeout * 60000UL) setLaser(false);
+    const float pas = 1.7f * dt;  // environ 150 °/s
+    rawCurPan_ += clampf(rawPan_ - rawCurPan_, -pas, pas);
+    rawCurTilt_ += clampf(rawTilt_ - rawCurTilt_, -pas, pas);
+    gate_ = true;
+    writeLaser();
     writeServos();
     return;
   }

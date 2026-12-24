@@ -54,9 +54,10 @@ struct Config {
   char tz[48] = "CET-1CEST,M3.5.0,M10.5.0/3";  // Europe/Paris
 
   // Calibration des servos
-  float trimPan = 0, trimTilt = 0;      // °
-  float gainPan = 100, gainTilt = 100;  // %
-  bool invPan = false, invTilt = false;
+  // Calibration par repères visés : niveau du servo (-1..1 = impulsion de 0,5 à 2,5 ms) quand la
+  // tourelle vise chaque repère. Le sens de rotation s'en déduit.
+  float calPan[2] = {-1.0f, 1.0f};    // le long du mur à gauche (pan -90), à droite (pan +90)
+  float calTilt[2] = {-0.5f, 0.5f};   // pied du meuble (tilt -90), horizontale (tilt 0)
 
   // Zone de jeu : rectangle par défaut, ou polygone de 3 à 8 points
   float rect[4] = {-60, 60, -85, -30};  // pan gauche, pan droite, tilt bas, tilt haut
@@ -91,13 +92,21 @@ struct Config {
 extern Config cfg;
 
 // Course réelle de la tourelle : tout ce que les servos atteignent entre 0,5 et 2,5 ms d'impulsion,
-// d'après leur calibration (décalage et course), dans les bornes absolues.
+// d'après leur calibration, dans les bornes absolues.
+// Angle <-> niveau du servo : une droite qui passe par les deux repères de chaque axe.
+inline float panLevel(float pan) { return cfg.calPan[0] + (pan + 90.0f) / 180.0f * (cfg.calPan[1] - cfg.calPan[0]); }
+inline float tiltLevel(float tilt) { return cfg.calTilt[0] + (tilt + 90.0f) / 90.0f * (cfg.calTilt[1] - cfg.calTilt[0]); }
+inline float panOf(float level) { return -90.0f + (level - cfg.calPan[0]) / (cfg.calPan[1] - cfg.calPan[0]) * 180.0f; }
+inline float tiltOf(float level) { return -90.0f + (level - cfg.calTilt[0]) / (cfg.calTilt[1] - cfg.calTilt[0]) * 90.0f; }
+// Deux repères trop proches l'un de l'autre ne font pas une calibration
+inline bool calPanOk(float a, float b) { return fabsf(b - a) >= 0.8f && fabsf(b - a) <= 3.0f; }
+inline bool calTiltOk(float a, float b) { return fabsf(b - a) >= 0.4f && fabsf(b - a) <= 1.5f; }
 inline void course(float &p0, float &p1, float &t0, float &t1) {
-  const float hp = 9000.0f / cfg.gainPan, ht = 9000.0f / cfg.gainTilt;
-  p0 = fmaxf(MECH_PAN_MIN, -cfg.trimPan - hp);
-  p1 = fminf(MECH_PAN_MAX, -cfg.trimPan + hp);
-  t0 = fmaxf(MECH_TILT_MIN, TILT_ZERO - cfg.trimTilt - ht);
-  t1 = fminf(MECH_TILT_MAX, TILT_ZERO - cfg.trimTilt + ht);
+  const float pa = panOf(-1.0f), pb = panOf(1.0f), ta = tiltOf(-1.0f), tb = tiltOf(1.0f);
+  p0 = fmaxf(MECH_PAN_MIN, fminf(pa, pb));
+  p1 = fminf(MECH_PAN_MAX, fmaxf(pa, pb));
+  t0 = fmaxf(MECH_TILT_MIN, fminf(ta, tb));
+  t1 = fminf(MECH_TILT_MAX, fmaxf(ta, tb));
 }
 
 bool configLoad();

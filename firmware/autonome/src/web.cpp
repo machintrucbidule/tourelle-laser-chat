@@ -37,6 +37,13 @@ static void sendConfig() {
   sendJson(d);
 }
 static void sendOk() { server.send(200, "application/json", "{\"ok\":true}"); }
+static void sendError(const char *msg) {
+  JsonDocument e;
+  e["error"] = msg;
+  String out;
+  serializeJson(e, out);
+  server.send(400, "application/json", out);
+}
 static bool body(JsonDocument &d) {
   if (deserializeJson(d, server.arg("plain"))) {
     server.send(400, "application/json", "{\"error\":\"JSON invalide\"}");
@@ -53,6 +60,9 @@ static void handleState() {
   d["playing"] = turret.playing();
   d["tracing"] = turret.tracing();
   d["calib"] = turret.calib();
+  d["raw"] = turret.raw();
+  d["lvPan"] = turret.levelPan();
+  d["lvTilt"] = turret.levelTilt();
   d["laser"] = turret.laser();
   d["pattern"] = turret.pattern();
   d["remaining"] = turret.remainingS();
@@ -126,6 +136,29 @@ static void handleCalib() {
   if (!body(d)) return;
   turret.setCalib(d["on"] | false);
   sendOk();
+}
+
+// Calibration par repères : pilotage direct des servos, en niveaux (-1..1)
+static void handleRaw() {
+  JsonDocument d;
+  if (!body(d)) return;
+  turret.setRaw(d["pan"] | turret.levelPan(), d["tilt"] | turret.levelTilt());
+  sendOk();
+}
+
+// Enregistre les deux repères d'un axe : {"pan":[gauche,droite]} ou {"tilt":[pied du meuble,horizontale]}
+static void handleCalSet() {
+  JsonDocument d;
+  if (!body(d)) return;
+  const bool isPan = d["pan"].is<JsonArrayConst>();
+  JsonArrayConst a = isPan ? d["pan"] : d["tilt"];
+  if (a.size() != 2) return sendError("Repères manquants");
+  const float x = a[0], y = a[1];
+  if (isPan ? !calPanOk(x, y) : !calTiltOk(x, y)) return sendError("Ces deux repères sont trop proches l'un de l'autre");
+  if (isPan) cfg.calPan[0] = x, cfg.calPan[1] = y;
+  else cfg.calTilt[0] = x, cfg.calTilt[1] = y;
+  configSave();
+  sendConfig();
 }
 
 // Emplacements de jeu enregistrés : la visée actuelle devient l'emplacement i (1..4), ou on l'efface
@@ -279,6 +312,8 @@ void webBegin(bool apMode) {
     server.on("/api/surface", HTTP_POST, handleSurface);
     server.on("/api/laser", HTTP_POST, handleLaser);
     server.on("/api/calib", HTTP_POST, handleCalib);
+    server.on("/api/raw", HTTP_POST, handleRaw);
+    server.on("/api/calset", HTTP_POST, handleCalSet);
     server.on("/api/zone", HTTP_POST, handleZone);
     server.on("/api/spot", HTTP_POST, handleSpot);
     server.on("/api/forbid", HTTP_POST, handleForbid);

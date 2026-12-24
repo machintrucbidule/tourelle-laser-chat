@@ -17,6 +17,13 @@ class Turret {
   void aim(float pan, float tilt);
   void setLaser(bool on);
   void setCalib(bool on);
+  // Calibration par repères : on pilote les servos directement, en niveaux (-1..1), sans passer par les
+  // angles. Tout autre ordre (viser, jouer, arrêter) en sort.
+  void setRaw(float levelPan, float levelTilt);
+  bool raw() const { return raw_; }
+  // Niveaux actuels des servos
+  float levelPan() const;
+  float levelTilt() const;
   void traceZone();
   // Montre la surface de jeu : le laser fait vite le tour du disque pendant 1,5 s, puis tout revient
   // comme avant. Faux (et rien ne se passe) pendant un jeu, ou si l'endroit est « au hasard ».
@@ -26,7 +33,7 @@ class Turret {
   bool tracing() const { return trace_; }
   bool calib() const { return calib_; }
   bool laser() const { return laserOn_; }
-  bool busy() const { return play_ || trace_ || calib_; }
+  bool busy() const { return play_ || trace_ || calib_ || raw_; }
   // Visée actuelle (pendant un tour de surface : celle où la tête reviendra)
   float pan() const { return ring_ ? manPan_ : curPan_; }
   float tilt() const { return ring_ ? manTilt_ : curTilt_; }
@@ -42,6 +49,7 @@ class Turret {
  private:
   void zoneBounds(float &pmin, float &pmax, float &tmin, float &tmax) const;
   void writeServos();
+  void endRaw();
   void writeLaser();
   static bool permis(float x, float y, void *ctx);
 
@@ -50,6 +58,9 @@ class Turret {
   float manPan_ = 0.0f, manTilt_ = -90.0f;
 
   bool play_ = false, trace_ = false, calib_ = false;
+  bool raw_ = false;
+  float rawPan_ = 0, rawTilt_ = 0;        // niveaux demandés
+  float rawCurPan_ = 0, rawCurTilt_ = 0;  // niveaux en cours (déplacement à vitesse limitée)
   bool laserOn_ = false, gate_ = true;
   uint32_t laserOnMs_ = 0;
   int playPattern_ = 0;

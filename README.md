@@ -285,8 +285,9 @@ Le détail, si tu préfères les commandes ou si ça coince :
   4 zones interdites. Les endroits apparaissent sur les cartes.
 - **Programmes** : jusqu'à 12, chacun avec heure, jours, style (ou « au hasard »), durée, endroit (ou « au hasard »),
   surface, intensité et retard aléatoire au départ. Un programme ne coupe jamais un jeu ou une calibration en cours.
-- **Réglages** : hauteur de la tourelle, puissance et extinction du laser, mise à jour, réseau, calibration des servos (repliée,
-  avec des boutons pour viser les repères), et maintenance : relancer le guide, redémarrer, **réinitialisation
+- **Réglages** : hauteur de la tourelle, puissance et extinction du laser, mise à jour, réseau, calibration des servos (repliée :
+  on amène le point laser sur 4 repères avec des flèches et on valide chacun, le long du mur à gauche, à droite, pied du meuble,
+  puis le mur d'en face à la hauteur de la tourelle ; aucun chiffre à régler, le sens de rotation se déduit tout seul), et maintenance : relancer le guide, redémarrer, **réinitialisation
   d'usine** (efface tout, Wi-Fi compris ; la tourelle repart sur son propre réseau « Tourelle-Laser »).
 
 **Nom d'hôte** : réglable, annoncé au routeur (DHCP) et en mDNS (`nom.local`). Minuscules, chiffres et tirets.
