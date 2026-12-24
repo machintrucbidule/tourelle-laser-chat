@@ -80,7 +80,7 @@ nav button b{display:block;font-size:20px;font-weight:400}
 <section id="t1">
  <div class="card"><h2>Viser</h2>
   <canvas id="map2" width="540" height="360"></canvas>
-  <small>Vue de dessus, en mètres. Touchez pour amener le point laser. Flèches : un appui pour ajuster finement, maintenir pour aller vite.</small>
+  <small>Toute la course de la tourelle, en angles : la pièce y paraît déformée, sa vraie forme est dans Jeu. Touchez pour viser. Flèches : un appui pour ajuster finement, maintenir pour aller vite.</small>
   <div class="row" style="margin-top:10px"><button class="nu" data-n="-1,0">&#9664;</button><button class="nu" data-n="0,1">&#9650;</button><button class="nu" data-n="0,-1">&#9660;</button><button class="nu" data-n="1,0">&#9654;</button></div>
   <div class="row" style="margin-top:8px"><button id="las2">Laser</button></div>
  </div>
@@ -248,28 +248,36 @@ function seg(pts,n,sol){const o=[];for(let i=0;i<pts.length;i++){let a=pts[i],b=
  for(let j=0;j<n;j++){const x=a[0]+(b[0]-a[0])*j/n,y=a[1]+(b[1]-a[1])*j/n;o.push(sol?f2a(x,y):[x,y])}}return o}
 function outline(){const n=C.zone.length/2;if(n>=3){const q=[];for(let i=0;i<n;i++)q.push([C.zone[2*i],C.zone[2*i+1]]);return seg(q,10,true)}
  const b=bbox();return seg([[b[0],b[2]],[b[1],b[2]],[b[1],b[3]],[b[0],b[3]]],12)}
-// Carte : vue de dessus, en mètres. o.disk : surface de jeu. o.wide : cadre large autour de la tourelle
-// et de la visée (pour poser les coins) ; sinon cadré sur la zone autorisée.
+// Carte. o.full : toute la course de la tourelle, en angles (onglet Zones : on doit pouvoir viser partout,
+// murs compris). Sinon : vue de dessus en mètres, cadrée sur la zone autorisée ; o.disk : surface de jeu.
 function draw(cv,o){
- const g=cv.getContext('2d'),W=cv.width,H=cv.height;
+ const g=cv.getContext('2d'),W=cv.width,H=cv.height;let PX;
  g.clearRect(0,0,W,H);g.lineWidth=1;g.font='13px system-ui';
- const f=outline().map(q=>a2f(q[0],q[1]));
- if(o.wide){f.push([-2,0],[2,3]);if(S.tilt<-8)f.push(a2f(S.pan,S.tilt))}
- let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
- f.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
- const m=o.wide?0.7:0.25,sc=Math.min(W/(x1-x0+2*m),H/(y1-y0+2*m)),xm=(x0+x1)/2,ym=y0-m+H/2/sc;
- cv._plan={sc,xm,ym};
- const FX=(x,y)=>[W/2+(x-xm)*sc,H/2-(y-ym)*sc];
- const PX=(p,t)=>{const q=a2f(p,t);return FX(q[0],q[1])};
- // Quadrillage d'un mètre
- g.strokeStyle='#30343b';
- for(let x=Math.floor(xm-W/2/sc);x<=xm+W/2/sc;x++){const X=FX(x,0)[0];g.beginPath();g.moveTo(X,0);g.lineTo(X,H);g.stroke()}
- for(let y=Math.floor(ym-H/2/sc);y<=ym+H/2/sc;y++){const Y=FX(0,y)[1];g.beginPath();g.moveTo(0,Y);g.lineTo(W,Y);g.stroke()}
- // Échelle, et la tourelle si elle est dans le cadre
- g.strokeStyle='#9aa0aa';g.lineWidth=2;g.beginPath();g.moveTo(10,H-12);g.lineTo(10+sc,H-12);g.stroke();
- g.fillStyle='#9aa0aa';g.fillText('1 m',10+sc/2-10,H-18);
- const T=FX(0,0);if(T[0]>-10&&T[0]<W+10&&T[1]>-10&&T[1]<H+10){g.fillStyle='#9aa0aa';g.beginPath();g.moveTo(T[0],T[1]-9);g.lineTo(T[0]+8,T[1]+6);g.lineTo(T[0]-8,T[1]+6);g.closePath();g.fill();g.fillText('tourelle',T[0]+12,Math.min(T[1]+4,H-30))}
- g.lineWidth=1;
+ if(o.full){cv._plan=null;
+  PX=(p,t)=>[(p+90)/180*W,(30-t)/120*H];
+  g.strokeStyle='#30343b';
+  for(let a=-90;a<=90;a+=30){g.beginPath();g.moveTo(PX(a,0)[0],0);g.lineTo(PX(a,0)[0],H);g.stroke()}
+  for(let t=-90;t<=30;t+=30){g.beginPath();g.moveTo(0,PX(0,t)[1]);g.lineTo(W,PX(0,t)[1]);g.stroke()}
+  g.fillStyle='#6b717b';g.fillText('horizon',6,PX(0,0)[1]-5);g.fillText('pied du meuble',6,H-6);
+  g.fillText('gauche',6,14);g.fillText('droite',W-46,14);
+ }else{
+  const f=outline().map(q=>a2f(q[0],q[1]));
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  f.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
+  const m=0.25,sc=Math.min(W/(x1-x0+2*m),H/(y1-y0+2*m)),xm=(x0+x1)/2,ym=y0-m+H/2/sc;
+  cv._plan={sc,xm,ym};
+  const FX=(x,y)=>[W/2+(x-xm)*sc,H/2-(y-ym)*sc];
+  PX=(p,t)=>{const q=a2f(p,t);return FX(q[0],q[1])};
+  // Quadrillage d'un mètre
+  g.strokeStyle='#30343b';
+  for(let x=Math.floor(xm-W/2/sc);x<=xm+W/2/sc;x++){const X=FX(x,0)[0];g.beginPath();g.moveTo(X,0);g.lineTo(X,H);g.stroke()}
+  for(let y=Math.floor(ym-H/2/sc);y<=ym+H/2/sc;y++){const Y=FX(0,y)[1];g.beginPath();g.moveTo(0,Y);g.lineTo(W,Y);g.stroke()}
+  // Échelle, et la tourelle si elle est dans le cadre
+  g.strokeStyle='#9aa0aa';g.lineWidth=2;g.beginPath();g.moveTo(10,H-12);g.lineTo(10+sc,H-12);g.stroke();
+  g.fillStyle='#9aa0aa';g.fillText('1 m',10+sc/2-10,H-18);
+  const T=FX(0,0);if(T[0]>-10&&T[0]<W+10&&T[1]>-10&&T[1]<H+10){g.fillStyle='#9aa0aa';g.beginPath();g.moveTo(T[0],T[1]-9);g.lineTo(T[0]+8,T[1]+6);g.lineTo(T[0]-8,T[1]+6);g.closePath();g.fill();g.fillText('tourelle',T[0]+12,Math.min(T[1]+4,H-30))}
+  g.lineWidth=1;
+ }
  const path=pts=>{g.beginPath();pts.forEach((q,i)=>{const c=PX(q[0],q[1]);i?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])});g.closePath()};
  // Zone autorisée
  g.strokeStyle='#5fbf7f';g.fillStyle='rgba(95,191,127,.12)';g.lineWidth=2;path(outline());g.fill();g.stroke();
@@ -290,10 +298,11 @@ function draw(cv,o){
  // Visée actuelle
  if(S.pan!==undefined){const c=PX(S.pan,S.tilt);g.beginPath();g.arc(c[0],c[1],7,0,7);g.fillStyle=S.laser?'#ff4030':'#9aa0aa';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
 }
-function redraw(){if(!C.rect)return;draw($('#map0'),{disk:true});draw($('#map2'),{wide:true})}
+function redraw(){if(!C.rect)return;draw($('#map0'),{disk:true});draw($('#map2'),{full:true})}
 function aim(p,t){const n=Date.now();S.pan=+p;S.tilt=+t;$('#pan').value=p;$('#tilt').value=t;outs();if(n-aimT<120)return;aimT=n;api('aim',{pan:+p,tilt:+t})}
-function mapAim(e,cv){const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
- const P=cv._plan,q=f2a(P.xm+(fx-.5)*cv.width/P.sc,Math.max(P.ym-(fy-.5)*cv.height/P.sc,0.02));let p=q[0],t=q[1];
+function mapAim(e,cv){const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;let p,t;
+ if(cv._plan){const P=cv._plan,q=f2a(P.xm+(fx-.5)*cv.width/P.sc,Math.max(P.ym-(fy-.5)*cv.height/P.sc,0.02));p=q[0];t=q[1]}
+ else{p=-90+fx*180;t=30-fy*120}
  p=Math.round(Math.max(-90,Math.min(90,p))*4)/4;t=Math.round(Math.max(-90,Math.min(30,t))*4)/4;
  S.pan=p;S.tilt=t;aim(p,t);redraw()}
 // Montre la surface de jeu au laser : il en fait vite le tour pendant 1,5 s
