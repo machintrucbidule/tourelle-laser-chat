@@ -73,6 +73,7 @@ bool Turret::permis(float x, float y, void *ctx) {
 
 void Turret::startPlay(int style, int intensity, int durationS, float surface, int where) {
   endRaw();
+  anim_ = 0;
   if (style < 0 || style >= N_PATTERNS) style = (int) (rnd() * (N_PATTERNS - 0.001f));
   calib_ = false;
   trace_ = false;
@@ -110,6 +111,7 @@ void Turret::startPlay(int style, int intensity, int durationS, float surface, i
 
 void Turret::stop() {
   endRaw();
+  anim_ = 0;
   play_ = false;
   trace_ = false;
   ring_ = false;
@@ -121,6 +123,7 @@ void Turret::stop() {
 void Turret::aim(float pan, float tilt) {
   if (play_ || trace_) stop();
   endRaw();
+  anim_ = 0;
   calib_ = false;
   ring_ = false;
   lastCmdMs_ = millis();
@@ -132,7 +135,10 @@ void Turret::aim(float pan, float tilt) {
 
 void Turret::setLaser(bool on) {
   if (on && !laserOn_) laserOnMs_ = millis();
-  if (on) lastCmdMs_ = millis();
+  if (on) {
+    lastCmdMs_ = millis();
+    anim_ = 0;
+  }
   laserOn_ = on;
   writeLaser();
 }
@@ -148,8 +154,20 @@ void Turret::setCalib(bool on) {
   }
 }
 
+void Turret::bootAnim() {
+  stop();
+  animWifi_ = 0;
+  animMs_ = 0;
+  anim_ = 1;
+}
+
+void Turret::wifiResult(bool connected) {
+  animWifi_ = connected ? 1 : -1;
+}
+
 void Turret::setRaw(float levelPan, float levelTilt) {
   if (play_ || trace_) stop();
+  anim_ = 0;
   calib_ = false;
   ring_ = false;
   if (!raw_) {
@@ -185,6 +203,7 @@ void Turret::traceZone() {
 bool Turret::showSurface(int where, float surface) {
   if (play_ || calib_ || raw_) return false;
   if (trace_) stop();
+  anim_ = 0;
   float cp, ct;
   if (!playCenter(where, cp, ct)) return false;
   proie::anglesVersSol(cp, ct, cfg.height, ringX_, ringY_);
@@ -388,6 +407,31 @@ void Turret::tick() {
     proie::solVersAngles(centreX_ + s.x, centreY_ + s.y, cfg.height, tgtPan, tgtTilt);
     speed = VMAX;
     gate = s.visible;
+  } else if (anim_) {
+    // Animation de démarrage, laser éteint. Étapes : 1 repos, 2 en face, 3 attente du Wi-Fi,
+    // 4 à gauche, 5 à droite, 6 retour au repos.
+    static const float cible[7][2] = {{0, 0}, {PARK_PAN, PARK_TILT}, {0, 0}, {0, 0}, {-45, 0}, {45, 0}, {PARK_PAN, PARK_TILT}};
+    static const uint16_t pause[7] = {0, 1000, 300, 0, 400, 400, 0};  // 1 s au départ : le servo rejoint le repos
+    tgtPan = cible[anim_][0];
+    tgtTilt = cible[anim_][1];
+    speed = 90.0f;
+    gate = false;
+    const bool arrive = fabsf(curPan_ - tgtPan) < 0.5f && fabsf(curTilt_ - tgtTilt) < 0.5f;
+    if (anim_ == 3) {
+      // En face, on attend le résultat du Wi-Fi (40 s au plus)
+      if (!animMs_) animMs_ = now;
+      if (animWifi_ > 0) anim_ = 4, animMs_ = 0;
+      else if (animWifi_ < 0 || now - animMs_ > 40000) anim_ = 6, animMs_ = 0;
+    } else if (arrive) {
+      if (!animMs_) animMs_ = now;
+      if (now - animMs_ >= pause[anim_]) {
+        anim_ = anim_ == 6 ? 0 : anim_ + 1;
+        animMs_ = 0;
+      }
+    }
+    manPan_ = PARK_PAN;
+    manTilt_ = PARK_TILT;
+    lastCmdMs_ = now;
   } else {
     const bool auRepos = manPan_ == PARK_PAN && manTilt_ == PARK_TILT;
     if (oublie && (laserOn_ || !auRepos)) stop();

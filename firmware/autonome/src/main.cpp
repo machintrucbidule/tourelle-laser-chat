@@ -10,6 +10,7 @@
 #include <ESPmDNS.h>
 #include <WiFi.h>
 #include <time.h>
+#include <esp_system.h>
 
 #include "config.h"
 #include "ota.h"
@@ -45,9 +46,10 @@ static void wifiStart() {
     WiFi.setSleep(false);
     Serial.printf("Connexion au Wi-Fi \"%s\"", cfg.wifiSsid);
     uint32_t t0 = millis();
+    // La tête continue de bouger (animation de démarrage) pendant qu'on attend le Wi-Fi
     while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) {
-      delay(250);
-      Serial.print(".");
+      turret.tick();
+      delay(10);
     }
     Serial.println();
   }
@@ -101,9 +103,14 @@ void setup() {
   Serial.printf("\nTourelle laser - firmware autonome %s\n", FW_VERSION);
   turret.begin();
   if (!configLoad()) Serial.println("Pas de configuration enregistrée : valeurs par défaut");
-  wifiStart();
-  webBegin(apMode);
   turret.stop();  // laser éteint, tête au repos
+  // Animation seulement au branchement, pas après un redémarrage tout seul (mise à jour de nuit...)
+  const bool branchement = esp_reset_reason() == ESP_RST_POWERON;
+  if (branchement) turret.bootAnim();
+  wifiStart();
+  // Connectée au Wi-Fi de la maison : gauche-droite. Sinon (réseau de configuration) : retour au repos.
+  turret.wifiResult(!apMode);
+  webBegin(apMode);
 }
 
 void loop() {

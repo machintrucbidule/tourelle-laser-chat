@@ -17,6 +17,13 @@ class Turret {
   void aim(float pan, float tilt);
   void setLaser(bool on);
   void setCalib(bool on);
+  // Animation de démarrage, laser éteint : repos, puis la tête pointe en face et attend le Wi-Fi.
+  // wifiResult(true) : 45° à gauche, 45° à droite, puis repos. wifiResult(false) : repos directement.
+  // Le résultat peut arriver avant la fin du premier mouvement : il est gardé et joué à son tour.
+  // Tout autre ordre (viser, jouer, arrêter...) interrompt l'animation.
+  void bootAnim();
+  void wifiResult(bool connected);
+  bool animating() const { return anim_ != 0; }
   // Calibration par repères : on pilote les servos directement, en niveaux (-1..1), sans passer par les
   // angles. Tout autre ordre (viser, jouer, arrêter) en sort.
   void setRaw(float levelPan, float levelTilt);
@@ -33,7 +40,7 @@ class Turret {
   bool tracing() const { return trace_; }
   bool calib() const { return calib_; }
   bool laser() const { return laserOn_; }
-  bool busy() const { return play_ || trace_ || calib_ || raw_; }
+  bool busy() const { return play_ || trace_ || calib_ || raw_ || anim_; }
   // Visée actuelle (pendant un tour de surface : celle où la tête reviendra)
   float pan() const { return ring_ ? manPan_ : curPan_; }
   float tilt() const { return ring_ ? manTilt_ : curTilt_; }
@@ -61,6 +68,9 @@ class Turret {
 
   bool play_ = false, trace_ = false, calib_ = false;
   bool raw_ = false;
+  int anim_ = 0;          // étape de l'animation de démarrage (0 = aucune)
+  int animWifi_ = 0;      // 0 = pas encore de résultat, 1 = connecté, -1 = pas de Wi-Fi
+  uint32_t animMs_ = 0;   // début de la pause en cours (0 = en mouvement), ou de l'attente du Wi-Fi
   float rawPan_ = 0, rawTilt_ = 0;        // niveaux demandés
   float rawCurPan_ = 0, rawCurTilt_ = 0;  // niveaux en cours (déplacement à vitesse limitée)
   bool laserOn_ = false, gate_ = true;
