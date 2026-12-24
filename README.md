@@ -283,7 +283,8 @@ Le détail, si tu préfères les commandes ou si ça coince :
   En dessous, la visée manuelle : toucher la carte pour viser, curseurs limités à la zone autorisée, laser, repos.
 - **Zones** : « Ma pièce » règle tout d'un coup. On amène le point laser au pied du meuble, puis dans chaque angle de la pièce
   (celui à gauche de la tourelle, celui à droite, puis les autres en faisant le tour, 3 à 8 en tout), et on valide chacun.
-  La pièce se dessine vue de dessus au fur et à mesure. Le pied du meuble donne la verticale, les angles forment la zone
+  La pièce se dessine vue de dessus au fur et à mesure. Chaque point se reprend ensuite : on le touche sur le dessin, le laser y va,
+  et on peut le déplacer, le supprimer ou insérer un angle après lui. Le pied du meuble donne la verticale, les angles forment la zone
   autorisée : il n'y a aucun chiffre à régler et seule la hauteur de la tourelle est demandée. On vise avec une croix :
   par direction, un petit pas (0,5°) et un grand (5°). Les tailles en mètres sont approximatives (course normale du servo
   supposée) ; les angles visés, eux, sont exacts. Puis 4 endroits de jeu à nommer et placer,   4 zones interdites. Les endroits apparaissent sur les cartes.

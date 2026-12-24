@@ -91,8 +91,9 @@ nav button b{display:block;font-size:20px;font-weight:400}
    <p id="rmt" style="margin:4px 0 0"></p>
    <div class="cross" data-m="raw"></div>
    <small>Petite flèche : un petit pas. Double flèche : un grand pas.</small>
-   <div class="row" style="margin-top:10px"><button class="pri" id="rok">C'est là</button><button id="rundo">Reprendre le précédent</button></div>
-   <div class="row" style="margin-top:8px"><button id="rend">Terminer</button><button class="bad" id="rno">Annuler</button></div>
+   <div class="row" style="margin-top:10px"><button class="pri" id="rok">C'est là</button></div>
+   <div class="row" id="rsel" style="margin-top:8px;display:none"><button id="rins">Ajouter un angle après</button><button class="bad" id="rdel">Supprimer</button><button id="rdes">Désélectionner</button></div>
+   <div class="row" style="margin-top:8px"><button id="rend">Enregistrer</button><button id="rnew">Tout refaire</button><button class="bad" id="rno">Annuler</button></div>
    <div class="row" style="margin-top:8px"><button id="las3">Laser</button></div>
   </div>
  </div>
@@ -355,14 +356,19 @@ $$('.cross').forEach(c=>{const raw=c.dataset.m=='raw';
   c.appendChild(b)})});
 $('#cal').onclick=()=>api('calib',{on:!S.calib}).then(poll);
 // Ma pièce : le pied du meuble, puis les angles de la pièce. Elle se dessine à chaque point validé.
-const RT=[['Pied du meuble','Amenez le point au sol, au pied du meuble, juste sous la tourelle.'],
+// Chaque point se reprend : on le touche sur le dessin, le laser y va, puis on le déplace, on le
+// supprime ou on insère un angle après lui. rm.sel : -1 = pied du meuble, 0.. = angle, null = aucun.
+const RT=[['Pied du meuble','Amenez le point au sol, au pied du meuble, juste sous la tourelle, puis « C\'est là ».'],
  ['Angle de la pièce à gauche','Amenez le point au sol, dans l\'angle de la pièce à gauche de la tourelle.'],
  ['Angle de la pièce à droite','Même chose pour l\'angle à droite de la tourelle.'],
- ['Angle suivant','Continuez le tour de la pièce, angle après angle, toujours au sol. « Terminer » quand le tour est fait.'],
- ['8 angles, c\'est le maximum','Appuyez sur « Terminer ».']];
+ ['Angle suivant','Continuez le tour de la pièce, angle après angle, toujours au sol. Pour corriger un point, touchez-le sur le dessin.'],
+ ['8 angles, c\'est le maximum','Touchez un point sur le dessin pour le corriger, ou enregistrez.']];
 // Niveaux des servos -> sol en mètres, pendant le réglage : mur du fond (gauche -> droite) à l'horizontale
 function l2f(l){const d=rm.down||cl,sT=C.calTilt[1]-C.calTilt[0],sP=Math.sign(C.calPan[1]-C.calPan[0])||1;
  return a2f((l[0]-d[0])/sP*90,-90+(l[1]-d[1])/sT*90)}
+// La pièce déjà enregistrée, remise en niveaux de servo pour être reprise point par point
+function roomLoad(){const n=C.zone.length/2,lp=p=>C.calPan[0]+(p+90)/180*(C.calPan[1]-C.calPan[0]),lt=t=>C.calTilt[0]+(t+90)/90*(C.calTilt[1]-C.calTilt[0]);
+ const r={down:null,pts:[],sel:null,px:[]};if(n>=3){r.down=[lp(0),lt(-90)];for(let i=0;i<n;i++)r.pts.push([lp(C.zone[2*i]),lt(C.zone[2*i+1])])}return r}
 function drawRoom(){const cv=$('#mapR'),g=cv.getContext('2d'),W=cv.width,H=cv.height;g.clearRect(0,0,W,H);
  let P=rm.pts.map(l2f),A=l2f(cl);
  if(P.length>1){const f=Math.atan2(P[1][1]-P[0][1],P[1][0]-P[0][0]),c=Math.cos(f),n=Math.sin(f),R=q=>[q[0]*c+q[1]*n,-q[0]*n+q[1]*c];P=P.map(R);A=R(A)}
@@ -372,17 +378,35 @@ function drawRoom(){const cv=$('#mapR'),g=cv.getContext('2d'),W=cv.width,H=cv.he
  for(let x=Math.floor(x0-m);x<=x1+m;x++){const X=F([x,0])[0];g.beginPath();g.moveTo(X,0);g.lineTo(X,H);g.stroke()}
  for(let y=Math.floor(y0-m);y<=y1+m;y++){const Y=F([0,y])[1];g.beginPath();g.moveTo(0,Y);g.lineTo(W,Y);g.stroke()}
  g.font='13px system-ui';g.strokeStyle='#9aa0aa';g.fillStyle='#9aa0aa';g.lineWidth=2;g.beginPath();g.moveTo(10,H-12);g.lineTo(10+sc,H-12);g.stroke();g.fillText('1 m',10+sc/2-10,H-18);
- const T=F([0,0]);g.beginPath();g.moveTo(T[0],T[1]-9);g.lineTo(T[0]+8,T[1]+6);g.lineTo(T[0]-8,T[1]+6);g.closePath();g.fill();g.fillText('tourelle',T[0]+12,T[1]+4);
- if(P.length){g.strokeStyle='#5fbf7f';g.fillStyle='rgba(95,191,127,.12)';g.beginPath();P.forEach((q,i)=>{const c=F(q);i?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])});
+ const T=F([0,0]);g.beginPath();g.moveTo(T[0],T[1]-9);g.lineTo(T[0]+8,T[1]+6);g.lineTo(T[0]-8,T[1]+6);g.closePath();g.fill();
+ g.fillText(rm.down?'tourelle, pied du meuble':'tourelle',T[0]+16,T[1]+4);
+ rm.px=[];
+ if(rm.down){rm.px.push([-1,T[0],T[1]]);g.strokeStyle=rm.sel===-1?'#d9734a':'#5fbf7f';g.lineWidth=rm.sel===-1?3:2;g.strokeRect(T[0]-13,T[1]-14,26,26)}
+ if(P.length){g.strokeStyle='#5fbf7f';g.lineWidth=2;g.fillStyle='rgba(95,191,127,.12)';g.beginPath();P.forEach((q,i)=>{const c=F(q);i?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])});
   if(P.length>2){g.closePath();g.fill()}g.stroke();
-  g.fillStyle='#5fbf7f';P.forEach((q,i)=>{const c=F(q);g.beginPath();g.arc(c[0],c[1],5,0,7);g.fill();g.fillText(i+1,c[0]+8,c[1]-6)})}
- const a=F(A);g.beginPath();g.arc(a[0],a[1],7,0,7);g.fillStyle='#ff4030';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
+  P.forEach((q,i)=>{const c=F(q),on=rm.sel===i;rm.px.push([i,c[0],c[1]]);g.fillStyle=on?'#d9734a':'#5fbf7f';g.beginPath();g.arc(c[0],c[1],on?8:5,0,7);g.fill();g.fillText(i+1,c[0]+10,c[1]-7)})}
+ const a=F(A);g.beginPath();g.arc(a[0],a[1],6,0,7);g.fillStyle='#ff4030';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
 function rshow(){const on=!!rm;$('#rm0').style.display=on?'none':'';$('#rm1').style.display=on?'':'none';if(!on){redraw();return}
- const n=(rm.down?1:0)+rm.pts.length,t=RT[rm.pts.length>=8?4:Math.min(n,3)];$('#rmn').textContent=`Point ${Math.min(n+1,9)} : ${t[0]}`;$('#rmt').textContent=t[1];
- $('#rok').disabled=rm.pts.length>=8;$('#rend').disabled=rm.pts.length<3;$('#rundo').disabled=n==0;drawRoom()}
-$('#rgo').onclick=async()=>{const s=await api('state')||S;cl=[s.lvPan||0,s.lvTilt||0];rm={down:null,pts:[]};await api('laser',{on:true});await api('raw',{pan:cl[0],tilt:cl[1]});rshow();poll()};
-$('#rok').onclick=()=>{if(!rm.down)rm.down=cl.slice();else rm.pts.push(cl.slice());rshow()};
-$('#rundo').onclick=()=>{if(rm.pts.length)rm.pts.pop();else rm.down=null;rshow()};
+ const n=(rm.down?1:0)+rm.pts.length,sel=rm.sel;let t;
+ if(sel===-1)t=['Pied du meuble sélectionné','Replacez le point au pied du meuble avec la croix, puis « Placer ici ».'];
+ else if(sel!==null)t=[`Angle ${sel+1} sélectionné`,'Le laser est dessus. Déplacez-le avec la croix puis « Placer ici », ou choisissez ci-dessous.'];
+ else if(rm.pts.length>=3&&rm.pts.length<8)t=[`Pièce : ${rm.pts.length} angles`,'Touchez un point sur le dessin pour le corriger. Pour ajouter un angle à la fin du tour, visez-le puis « C\'est là ».'];
+ else{t=RT[rm.pts.length>=8?4:Math.min(n,3)];t=[`Point ${Math.min(n+1,9)} : ${t[0]}`,t[1]]}
+ $('#rmn').textContent=t[0];$('#rmt').textContent=t[1];
+ $('#rok').textContent=sel===null?'C\'est là':'Placer ici';$('#rok').disabled=sel===null&&rm.pts.length>=8;
+ $('#rsel').style.display=sel===null?'none':'';$('#rins').disabled=sel===null||sel<0||rm.pts.length>=8;$('#rdel').disabled=sel===null||sel<2;
+ $('#rend').disabled=!rm.down||rm.pts.length<3;drawRoom()}
+const rawGo=()=>api('raw',{pan:cl[0],tilt:cl[1]});
+$('#rgo').onclick=async()=>{const s=await api('state')||S;cl=[s.lvPan||0,s.lvTilt||0];rm=roomLoad();await api('laser',{on:true});await rawGo();rshow();poll()};
+$('#rok').onclick=()=>{const k=rm.sel;if(k===-1||!rm.down)rm.down=cl.slice();else if(k!==null)rm.pts[k]=cl.slice();else rm.pts.push(cl.slice());rm.sel=null;rshow()};
+$('#rins').onclick=()=>{rm.pts.splice(rm.sel+1,0,cl.slice());rm.sel=null;rshow()};
+$('#rdel').onclick=()=>{rm.pts.splice(rm.sel,1);rm.sel=null;rshow()};
+$('#rdes').onclick=()=>{rm.sel=null;rshow()};
+$('#rnew').onclick=()=>{if(confirm('Effacer tous les points et recommencer la pièce ?')){rm={down:null,pts:[],sel:null,px:[]};rshow()}};
+// Toucher un point du dessin le sélectionne, et le laser y va
+$('#mapR').addEventListener('pointerdown',e=>{if(!rm)return;const cv=$('#mapR'),r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*cv.width/r.width,y=(e.clientY-r.top)*cv.height/r.height;
+ let best=null,bd=34*34;rm.px.forEach(q=>{const d=(q[1]-x)**2+(q[2]-y)**2;if(d<bd||(d==bd&&q[0]>=0)){bd=d;best=q[0]}});
+ if(best===null)return;rm.sel=best;cl=(best<0?rm.down:rm.pts[best]).slice();rawGo();rshow()});
 $('#rend').onclick=async()=>{const r=await api('room',{down:rm.down,pts:rm.pts});if(!r||r.error){alert(r?r.error+'.':'Tourelle injoignable.');return}
  C=r;rm=null;limits();await api('stop',{});rshow();poll()};
 $('#rno').onclick=async()=>{rm=null;await api('stop',{});rshow();poll()};
