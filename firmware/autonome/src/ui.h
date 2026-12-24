@@ -141,6 +141,7 @@ nav button b{display:block;font-size:20px;font-weight:400}
   <small>Pour monter les palonniers : activez, débranchez l'USB sans désactiver, montez fourche droit devant et tête à 45° vers le bas, rebranchez.</small>
   <label>Viser un repère pour vérifier</label>
   <div class="row"><button class="sm" data-a="0,-90">Pied du meuble</button><button class="sm" data-a="0,-45">Devant</button><button class="sm" data-a="-90,-45">Gauche</button><button class="sm" data-a="90,-45">Droite</button></div>
+  <small>Devant, Gauche et Droite visent le sol, à 45° vers le bas.</small>
   <div class="row" style="margin-top:8px"><button id="las3">Laser</button></div>
   <div class="row"><div><label>Décalage gauche/droite (°)</label><input type="number" step="0.5" min="-25" max="25" data-k="trimPan"></div><div><label>Décalage bas/haut (°)</label><input type="number" step="0.5" min="-25" max="25" data-k="trimTilt"></div></div>
   <div class="row"><div><label>Course gauche/droite (%)</label><input type="number" min="70" max="130" data-k="gainPan"></div><div><label>Course bas/haut (%)</label><input type="number" min="70" max="130" data-k="gainTilt"></div></div>
