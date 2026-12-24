@@ -14,11 +14,14 @@ static float rnd() { return (float) (esp_random() & 0xFFFFFF) / 16777215.0f; }
 void Turret::begin() {
   ledcAttachChannel(PIN_PAN, 50, SERVO_BITS, 0);
   ledcAttachChannel(PIN_TILT, 50, SERVO_BITS, 1);
+  // Laser 5 V : rouge sur 5V, bleu sur la broche, qui l'allume en passant à 0 (sortie inversée).
+  // Éteint = broche à 3,3 V : il ne reste que 1,7 V aux bornes du module, sous son seuil.
   ledcAttachChannel(PIN_LASER, 2000, LASER_BITS, 2);
+  ledcOutputInvert(PIN_LASER, true);
   ledcWrite(PIN_PAN, 0);
   ledcWrite(PIN_TILT, 0);
   ledcWrite(PIN_LASER, 0);
-  // Laser branché en direct sur la broche : courant maximal
+  // Le courant du laser passe par la broche : courant maximal
   gpio_set_drive_capability((gpio_num_t) PIN_LASER, GPIO_DRIVE_CAP_3);
   lastTick_ = millis();
 }

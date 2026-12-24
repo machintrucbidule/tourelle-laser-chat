@@ -237,10 +237,11 @@ output:
     frequency: 50Hz
   - platform: ledc
     id: out_laser_raw
-    # Laser branché directement sur la broche (rouge = GPIO, bleu = GND) :
-    # on demande à la broche son courant maximal
+    # Laser 5 V : rouge sur 5V, bleu sur la broche, qui l'allume en passant à 0
+    # (sortie inversée). Son courant passe par la broche : courant maximal
     pin:
       number: ${pin_laser}
+      inverted: true
       drive_strength: 40mA
     frequency: 2000Hz
   # Sortie "porte" : la lumière Laser passe par ici, le moteur de mouvement

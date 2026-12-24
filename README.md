@@ -57,7 +57,7 @@ qui déborde de plus que ça le coupera dans cette position.
 |---|---|---|
 | 1 | ESP32-C6 Super Mini | Logement prévu pour une carte de 18,2 × 26 mm (25,5 à 26,5), USB-C centré. **Mesure la tienne** : il en existe de 22,5 à 26 mm de long |
 | 2 | Micro servo 9 g, SG90 ou MG90S | Il en faut **deux** (pan + tilt), avec leurs vis et **un palonnier à un bras chacun** |
-| 1 | Module laser rouge 650 nm, tête cuivre ø6 × 10,5 mm, 3 V | Celui de l'annonce. Classe 3R (~5 mW), voir § 9 |
+| 1 | Module laser rouge 650 nm, tête cuivre ø6 × 10,5 mm, 5 V | Celui de l'annonce. Classe 3R (~5 mW), voir § 9 |
 | 3 | Inserts laiton M3 à poser à chaud, ~4,6 mm de diamètre extérieur, 4 à 5,7 mm de long | Fermeture de la tête (alésages ø4,1, paramètre 4,0 à 4,6) |
 | 3 | Vis M3 × 8 à tête cylindrique six pans creux | Fermeture de la tête, clé de 2,5 mm |
 | 6 | Écrous hexagonaux M8 standard (13 mm sur plats, 6,5 mm d'épaisseur, ~4,4 g) | Lest, 3 par coin arrière. **Indispensables** |
@@ -94,13 +94,13 @@ Tout se soude **sur l'établi, avant montage** : le faisceau complet se pose ens
 ```
 USB-C ── ESP32-C6 Super Mini
            5V  ──┬── fil rouge servo pan
-                 └── fil rouge servo tilt
+                 ├── fil rouge servo tilt
+                 └── fil rouge du laser
            GND ──┬── fil marron servo pan
-                 ├── fil marron servo tilt
-                 └── fil bleu du laser
+                 └── fil marron servo tilt
            GPIO18 ── fil orange servo pan
            GPIO19 ── fil orange servo tilt
-           GPIO20 ── fil rouge du laser
+           GPIO20 ── fil bleu du laser
 ```
 
 - **Pastilles utilisées** : les six premières du bord droit en partant du port USB (carte vue de dessus, USB en
@@ -121,9 +121,12 @@ USB-C ── ESP32-C6 Super Mini
   et il y a environ 9 cm³ libres au-dessus de la carte, plus 10 cm³ de chaque côté du caisson. Garde-le hors du nez
   rond, où le mou des fils doit bouger librement. Les fils d'origine du laser sont trop courts : à rallonger.
 - Soude les fils par le dessus de la carte, ils repartent vers l'avant.
-- Avant de câbler le laser en direct, mesure son courant sous 3,3 V : jusqu'à ~20 mA, c'est bon.
+- Le laser est alimenté en 5 V et c'est la broche GPIO20 qui ferme son circuit côté masse : le firmware l'allume
+  en mettant la broche à 0 (sortie inversée, firmware 1.5.0 ou plus récent). **Mets le firmware à jour avant de
+  brancher le laser ainsi** : avec un firmware plus ancien, il resterait allumé en permanence.
+- Mesure le courant du laser sous 5 V avant de le câbler : jusqu'à ~30 mA, c'est bon en direct.
   Au-delà, intercale un transistor (un IRLZ44N convient : grille sur GPIO20 avec 10 kΩ vers GND,
-  source au GND, drain au fil bleu, fil rouge au 3V3).
+  source au GND, drain au fil bleu, fil rouge au 5V) et retire l'inversion de la sortie.
 - Les broches sont modifiables en tête du YAML (`pin_pan`, `pin_tilt`, `pin_laser`).
   Vérifie la sérigraphie de ta carte : l'ordre des pastilles varie d'un fabricant à l'autre.
 
