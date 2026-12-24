@@ -275,7 +275,7 @@ Le détail, si tu préfères les commandes ou si ça coince :
   jouer, la taille de la surface, le style, l'intensité et la durée (10 s à 15 min, 2 min par défaut). Dès qu'on change
   l'endroit ou la taille, le laser fait vite le tour de la surface pendant 1,5 s pour la montrer au sol.
   En dessous, la visée manuelle : toucher la carte pour viser, curseurs limités à la zone autorisée, laser, repos.
-- **Zones** : carte en angles, sur toute la course de la tourelle. Contour de la zone autorisée (3 à 8 coins), 4 endroits de jeu à nommer et placer,
+- **Zones** : la même vue de dessus, en plus large, et quatre flèches pour déplacer le point d'un degré. Contour de la zone autorisée (3 à 8 coins), 4 endroits de jeu à nommer et placer,
   4 zones interdites. Les endroits apparaissent sur les cartes.
 - **Programmes** : jusqu'à 12, chacun avec heure, jours, style (ou « au hasard »), durée, endroit (ou « au hasard »),
   surface, intensité et retard aléatoire au départ. Un programme ne coupe jamais un jeu ou une calibration en cours.
@@ -419,7 +419,9 @@ Deux notions distinctes :
 - La **surface de jeu** se choisit à chaque lancement : un disque au sol, plus petit, dans lequel la proie vit.
 
 **Zone autorisée.** Par défaut, rectangle **Zone pan gauche/droite** × **Zone tilt bas/haut** (−60..60 et −85..−30).
-Pour une zone sur mesure (polygone de 3 à 8 points) :
+Pour une zone sur mesure, on vise les coins de la pièce, au sol (3 à 8 coins). Entre deux coins, le bord est une
+droite au sol, comme un mur : une pièce rectangulaire se règle en 4 coins. Règle d'abord **Hauteur de la tourelle**,
+dont la forme dépend.
 
 1. Allume le laser, amène le point sur un coin de la zone avec Pan/Tilt manuel.
 2. Appuie sur **Zone autorisée ajouter la visée actuelle**. Recommence pour chaque coin, en faisant le tour dans l'ordre.

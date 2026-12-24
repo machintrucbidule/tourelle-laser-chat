@@ -78,13 +78,14 @@ nav button b{display:block;font-size:20px;font-weight:400}
 </section>
 
 <section id="t1">
- <div class="card"><h2>Carte complète</h2>
+ <div class="card"><h2>Viser</h2>
   <canvas id="map2" width="540" height="360"></canvas>
-  <small>Carte en angles de la tourelle, sur toute sa course. Touchez-la pour amener le point laser quelque part.</small>
-  <div class="row" style="margin-top:10px"><button id="las2">Laser</button></div>
+  <small>Vue de dessus, en mètres. Touchez pour amener le point laser, flèches pour ajuster.</small>
+  <div class="row" style="margin-top:10px"><button class="nu" data-n="-1,0">&#9664;</button><button class="nu" data-n="0,1">&#9650;</button><button class="nu" data-n="0,-1">&#9660;</button><button class="nu" data-n="1,0">&#9654;</button></div>
+  <div class="row" style="margin-top:8px"><button id="las2">Laser</button></div>
  </div>
  <div class="card"><h2>Zone autorisée</h2>
-  <p class="hint">Là où le laser a le droit d'aller. Visez un coin, ajoutez-le, et faites le tour (3 à 8 coins).</p>
+  <p class="hint">La pièce, là où le laser a le droit d'aller. Visez un coin au sol, ajoutez-le, et faites le tour (3 à 8 coins).</p>
   <div class="mut" id="zinfo" style="margin-bottom:8px"></div>
   <div class="row"><button id="zadd">Ajouter ce coin</button><button id="zundo">Annuler le dernier</button></div>
   <div class="row" style="margin-top:8px"><button id="ztrace">Montrer le contour</button><button class="bad" id="zclear">Effacer</button></div>
@@ -173,8 +174,8 @@ function outs(){$$('input[type=range]').forEach(e=>{const o=e.parentNode.querySe
 // Rectangle englobant la zone autorisée, et fenêtre de la carte
 function bbox(){const n=C.zone.length/2;if(n>=3){let a=[1e9,-1e9,1e9,-1e9];for(let i=0;i<n;i++){const p=C.zone[2*i],t=C.zone[2*i+1];a=[Math.min(a[0],p),Math.max(a[1],p),Math.min(a[2],t),Math.max(a[3],t)]}return a}
  return[Math.min(C.rect[0],C.rect[1]),Math.max(C.rect[0],C.rect[1]),Math.min(C.rect[2],C.rect[3]),Math.max(C.rect[2],C.rect[3])]}
-function view(full){if(full)return[-90,90,-90,30];const b=bbox(),m=5;return[Math.max(-90,b[0]-m),Math.min(90,b[1]+m),Math.max(-90,b[2]-m),Math.min(30,b[3]+m)]}
-function limits(){const v=view(false);$('#pan').min=Math.floor(v[0]);$('#pan').max=Math.ceil(v[1]);$('#tilt').min=Math.floor(v[2]);$('#tilt').max=Math.ceil(v[3])}
+function limits(){let a=[90,-90,30,-90];outline().forEach(q=>{a=[Math.min(a[0],q[0]),Math.max(a[1],q[0]),Math.min(a[2],q[1]),Math.max(a[3],q[1])]});
+ $('#pan').min=Math.max(-90,Math.floor(a[0]-5));$('#pan').max=Math.min(90,Math.ceil(a[1]+5));$('#tilt').min=Math.max(-90,Math.floor(a[2]-5));$('#tilt').max=Math.min(30,Math.ceil(a[3]+5))}
 function fill(){
  $$('[data-k]').forEach(e=>{const v=C[e.dataset.k];if(v===undefined)return;if(e.type=='checkbox')e.checked=v;else e.value=v});
  for(let i=0;i<4;i++)$('#r'+i).value=C.rect[i];
@@ -234,44 +235,41 @@ function forb(){
 // Centre du jeu pour le choix en cours, ou null (au hasard)
 function centre(){if(S.playing&&S.centerPan!==undefined)return[S.centerPan,S.centerTilt];const w=+$('#where').value,b=bbox();
  if(w==-1)return null;if(w==9)return[S.pan,Math.min(S.tilt,-3)];if(w>=1&&w<=4&&(C.spotMask>>(w-1)&1))return[C.spots[2*w-2],C.spots[2*w-1]];
+ const n=C.zone.length/2;if(n>=3){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<n;i++){const q=a2f(C.zone[2*i],C.zone[2*i+1]);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
+  const a=f2a((x0+x1)/2,(y0+y1)/2);return[a[0],Math.min(a[1],-3)]}
  return[(b[0]+b[1])/2,Math.min((b[2]+b[3])/2,-3)]}
 // Conversion angles <-> sol (mètres). Repère au sol : x vers la droite, y vers l'avant, tourelle en (0,0).
 const KD=Math.PI/180;
 function a2f(p,t){const h=C.height||2,d=Math.min(h/Math.tan(-Math.min(t,-4)*KD),12);return[d*Math.sin(p*KD),d*Math.cos(p*KD)]}
 function f2a(x,y){const h=C.height||2;return[Math.atan2(x,y)/KD,-Math.atan2(h,Math.max(Math.hypot(x,y),0.01))/KD]}
-// Contour de la zone autorisée, en angles, avec des points intermédiaires (une droite en angles est courbe au sol)
-function seg(pts,n){const o=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];for(let j=0;j<n;j++)o.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n])}return o}
-function outline(){const n=C.zone.length/2;if(n>=3){const q=[];for(let i=0;i<n;i++)q.push([C.zone[2*i],C.zone[2*i+1]]);return seg(q,10)}
+// Suite de points (en angles) le long d'un contour fermé. sol : les côtés sont des droites au sol
+// (les murs d'une pièce) ; sinon des droites en angles, qui sont courbes au sol.
+function seg(pts,n,sol){const o=[];for(let i=0;i<pts.length;i++){let a=pts[i],b=pts[(i+1)%pts.length];if(sol){a=a2f(a[0],a[1]);b=a2f(b[0],b[1])}
+ for(let j=0;j<n;j++){const x=a[0]+(b[0]-a[0])*j/n,y=a[1]+(b[1]-a[1])*j/n;o.push(sol?f2a(x,y):[x,y])}}return o}
+function outline(){const n=C.zone.length/2;if(n>=3){const q=[];for(let i=0;i<n;i++)q.push([C.zone[2*i],C.zone[2*i+1]]);return seg(q,10,true)}
  const b=bbox();return seg([[b[0],b[2]],[b[1],b[2]],[b[1],b[3]],[b[0],b[3]]],12)}
-// Carte. o.full : carte en angles, toute la course (onglet Zones). Sinon : vue de dessus, en mètres,
-// cadrée sur la zone autorisée. o.disk : surface de jeu.
+// Carte : vue de dessus, en mètres. o.disk : surface de jeu. o.wide : cadre large autour de la tourelle
+// et de la visée (pour poser les coins) ; sinon cadré sur la zone autorisée.
 function draw(cv,o){
- const g=cv.getContext('2d'),W=cv.width,H=cv.height;let PX;
+ const g=cv.getContext('2d'),W=cv.width,H=cv.height;
  g.clearRect(0,0,W,H);g.lineWidth=1;g.font='13px system-ui';
- if(o.full){const V=view(true);cv._v=V;cv._plan=null;
-  PX=(p,t)=>[(p-V[0])/(V[1]-V[0])*W,(V[3]-t)/(V[3]-V[2])*H];
-  g.strokeStyle='#30343b';
-  for(let p=-90;p<=90;p+=30){g.beginPath();g.moveTo(PX(p,0)[0],0);g.lineTo(PX(p,0)[0],H);g.stroke()}
-  for(let t=-90;t<=30;t+=30){g.beginPath();g.moveTo(0,PX(0,t)[1]);g.lineTo(W,PX(0,t)[1]);g.stroke()}
-  g.fillStyle='#6b717b';g.fillText('horizon',6,PX(0,0)[1]-5);g.fillText('pied du meuble',6,H-6);
- }else{
-  // Cadre : la zone autorisée au sol, avec une marge, à la même échelle dans les deux sens
-  const f=outline().map(q=>a2f(q[0],q[1]));let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-  f.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
-  const m=0.25,sc=Math.min(W/(x1-x0+2*m),H/(y1-y0+2*m)),xm=(x0+x1)/2,ym=(y0+y1)/2;
-  cv._plan={sc,xm,ym};cv._v=null;
-  const FX=(x,y)=>[W/2+(x-xm)*sc,H/2-(y-ym)*sc];
-  PX=(p,t)=>{const q=a2f(p,t);return FX(q[0],q[1])};
-  // Quadrillage d'un mètre
-  g.strokeStyle='#30343b';
-  for(let x=Math.floor(xm-W/2/sc);x<=xm+W/2/sc;x++){const X=FX(x,0)[0];g.beginPath();g.moveTo(X,0);g.lineTo(X,H);g.stroke()}
-  for(let y=Math.floor(ym-H/2/sc);y<=ym+H/2/sc;y++){const Y=FX(0,y)[1];g.beginPath();g.moveTo(0,Y);g.lineTo(W,Y);g.stroke()}
-  // Échelle, et la tourelle si elle est dans le cadre
-  g.strokeStyle='#9aa0aa';g.lineWidth=2;g.beginPath();g.moveTo(10,H-12);g.lineTo(10+sc,H-12);g.stroke();
-  g.fillStyle='#9aa0aa';g.fillText('1 m',10+sc/2-10,H-18);
-  const T=FX(0,0);if(T[0]>-10&&T[0]<W+10&&T[1]>-10&&T[1]<H+10){g.fillStyle='#9aa0aa';g.beginPath();g.moveTo(T[0],T[1]-9);g.lineTo(T[0]+8,T[1]+6);g.lineTo(T[0]-8,T[1]+6);g.closePath();g.fill();g.fillText('tourelle',T[0]+12,Math.min(T[1]+4,H-30))}
-  g.lineWidth=1;
- }
+ const f=outline().map(q=>a2f(q[0],q[1]));
+ if(o.wide){f.push([-2,0],[2,3]);if(S.tilt<-8)f.push(a2f(S.pan,S.tilt))}
+ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ f.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
+ const m=o.wide?0.7:0.25,sc=Math.min(W/(x1-x0+2*m),H/(y1-y0+2*m)),xm=(x0+x1)/2,ym=(y0+y1)/2;
+ cv._plan={sc,xm,ym};
+ const FX=(x,y)=>[W/2+(x-xm)*sc,H/2-(y-ym)*sc];
+ const PX=(p,t)=>{const q=a2f(p,t);return FX(q[0],q[1])};
+ // Quadrillage d'un mètre
+ g.strokeStyle='#30343b';
+ for(let x=Math.floor(xm-W/2/sc);x<=xm+W/2/sc;x++){const X=FX(x,0)[0];g.beginPath();g.moveTo(X,0);g.lineTo(X,H);g.stroke()}
+ for(let y=Math.floor(ym-H/2/sc);y<=ym+H/2/sc;y++){const Y=FX(0,y)[1];g.beginPath();g.moveTo(0,Y);g.lineTo(W,Y);g.stroke()}
+ // Échelle, et la tourelle si elle est dans le cadre
+ g.strokeStyle='#9aa0aa';g.lineWidth=2;g.beginPath();g.moveTo(10,H-12);g.lineTo(10+sc,H-12);g.stroke();
+ g.fillStyle='#9aa0aa';g.fillText('1 m',10+sc/2-10,H-18);
+ const T=FX(0,0);if(T[0]>-10&&T[0]<W+10&&T[1]>-10&&T[1]<H+10){g.fillStyle='#9aa0aa';g.beginPath();g.moveTo(T[0],T[1]-9);g.lineTo(T[0]+8,T[1]+6);g.lineTo(T[0]-8,T[1]+6);g.closePath();g.fill();g.fillText('tourelle',T[0]+12,Math.min(T[1]+4,H-30))}
+ g.lineWidth=1;
  const path=pts=>{g.beginPath();pts.forEach((q,i)=>{const c=PX(q[0],q[1]);i?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])});g.closePath()};
  // Zone autorisée
  g.strokeStyle='#5fbf7f';g.fillStyle='rgba(95,191,127,.12)';g.lineWidth=2;path(outline());g.fill();g.stroke();
@@ -292,11 +290,10 @@ function draw(cv,o){
  // Visée actuelle
  if(S.pan!==undefined){const c=PX(S.pan,S.tilt);g.beginPath();g.arc(c[0],c[1],7,0,7);g.fillStyle=S.laser?'#ff4030':'#9aa0aa';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}
 }
-function redraw(){if(!C.rect)return;draw($('#map0'),{disk:true});draw($('#map2'),{full:true})}
+function redraw(){if(!C.rect)return;draw($('#map0'),{disk:true});draw($('#map2'),{wide:true})}
 function aim(p,t){const n=Date.now();$('#pan').value=p;$('#tilt').value=t;outs();if(n-aimT<120)return;aimT=n;api('aim',{pan:+p,tilt:+t})}
-function mapAim(e,cv){const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;let p,t;
- if(cv._plan){const P=cv._plan,q=f2a(P.xm+(fx-.5)*cv.width/P.sc,Math.max(P.ym-(fy-.5)*cv.height/P.sc,0.02));p=q[0];t=q[1]}
- else{const V=cv._v||view(true);p=V[0]+fx*(V[1]-V[0]);t=V[3]-fy*(V[3]-V[2])}
+function mapAim(e,cv){const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+ const P=cv._plan,q=f2a(P.xm+(fx-.5)*cv.width/P.sc,Math.max(P.ym-(fy-.5)*cv.height/P.sc,0.02));let p=q[0],t=q[1];
  p=Math.round(Math.max(-90,Math.min(90,p)));t=Math.round(Math.max(-90,Math.min(30,t)));
  S.pan=p;S.tilt=t;aim(p,t);redraw()}
 // Montre la surface de jeu au laser : il en fait vite le tour pendant 1,5 s
@@ -329,6 +326,8 @@ for(let i=0;i<4;i++)$('#r'+i).addEventListener('change',()=>save({rect:[0,1,2,3]
 $('#go').onclick=()=>api('play',{pattern:+$('#pat').value,intensity:C.intensity,duration:DUR[+$('#dur').value],size:C.playSize,where:+$('#where').value}).then(poll);
 $('#stop').onclick=$('#park').onclick=()=>api('stop',{}).then(poll);
 $('#las').onclick=$('#las2').onclick=$('#las3').onclick=()=>api('laser',{on:!S.laser}).then(poll);
+// Flèches : un degré à la fois, sur toute la course de la tourelle
+$$('.nu').forEach(b=>b.onclick=()=>{const[dp,dt]=b.dataset.n.split(',').map(Number);S.pan=Math.max(-90,Math.min(90,Math.round(S.pan)+dp));S.tilt=Math.max(-90,Math.min(30,Math.round(S.tilt)+dt));aimT=0;aim(S.pan,S.tilt);redraw()});
 $('#cal').onclick=()=>api('calib',{on:!S.calib}).then(poll);
 $$('#calib [data-a]').forEach(b=>b.onclick=()=>{const[p,t]=b.dataset.a.split(',').map(Number);api('aim',{pan:p,tilt:t}).then(poll)});
 const zone=op=>async()=>{const r=await api('zone',{op});if(r&&r.rect){C=r;limits()}poll()};
@@ -347,7 +346,7 @@ $$('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 const WZ=[
  [0,"Bienvenue","<p>Ce guide règle la tourelle en 5 étapes.</p><p><b>Sécurité :</b> ne regardez jamais dans le faisceau, et ne le pointez jamais vers des yeux, un miroir, une vitre ou un écran.</p>"],
  [3,"Calibration","<p>Dans <b>Calibration des servos</b> :</p><ol><li>Palonniers pas encore vissés : « Servos au neutre », débranchez l'USB, montez fourche et tête sur leurs repères, rebranchez.</li><li>Allumez le laser et visez les repères : « Pied du meuble » doit tomber au pied, « Devant » droit devant, « Gauche » et « Droite » le long du mur.</li><li>Corrigez avec les décalages et les courses. Si un axe part à l'envers, cochez « Inverser ».</li></ol>"],
- [1,"Zone autorisée","<p>C'est tout ce que le laser a le droit d'éclairer.</p><ol><li>Allumez le laser.</li><li>Touchez la carte pour amener le point sur un coin, au sol.</li><li>« Ajouter ce coin », et recommencez en faisant le tour (3 à 8 coins).</li><li>« Montrer le contour » pour vérifier.</li></ol>"],
+ [1,"Zone autorisée","<p>C'est tout ce que le laser a le droit d'éclairer.</p><ol><li>Allumez le laser.</li><li>Amenez le point sur un coin de la pièce, au sol : touchez la carte, puis ajustez avec les flèches.</li><li>« Ajouter ce coin », et recommencez en faisant le tour (3 à 8 coins).</li><li>« Montrer le contour » pour vérifier.</li></ol>"],
  [1,"Zones interdites","<p>Des rectangles à éviter : canapé, lit, miroir, écran, gamelle…</p><ol><li>Visez un coin : « Coin 1 ».</li><li>Visez le coin opposé : « Coin 2 ».</li></ol><p>À sauter s'il n'y a rien à éviter.</p>"],
  [1,"Endroits de jeu","<p>Des endroits nommés où lancer un jeu : « Tapis du salon », « Couloir »…</p><ol><li>Visez l'endroit sur la carte.</li><li>Donnez-lui un nom, puis « Placer ici ».</li></ol>"],
  [3,"Hauteur","<p>Dans <b>Tourelle</b>, indiquez la hauteur de la tourelle au-dessus du sol. Les distances et les vitesses du jeu en dépendent.</p>"],

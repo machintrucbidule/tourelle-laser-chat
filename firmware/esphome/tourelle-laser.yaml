@@ -745,12 +745,13 @@ script:
           auto widx = id(where_sel).active_index();
           int ou = widx.has_value() ? (int) *widx : 0;
           float cp = (pmin + pmax) / 2, ct = (tmin + tmax) / 2;
+          if (zn) proie::centreZone(zn, id(zone_pts).data(), id(mount_height).state, cp, ct);
           if (ou == 1) {
             float haut = std::min(tmax, -8.0f);
             for (int essai = 0; essai < 40; essai++) {
               float p = pmin + random_float() * (pmax - pmin);
               float t = tmin + random_float() * std::max(haut - tmin, 0.0f);
-              if (proie::autorise(p, t, zn, id(zone_pts).data(), rect, id(forb_mask), id(forb_pts).data(), ${forbid_margin})) {
+              if (proie::autorise(p, t, zn, id(zone_pts).data(), rect, id(forb_mask), id(forb_pts).data(), ${forbid_margin}, id(mount_height).state)) {
                 cp = p;
                 ct = t;
                 break;
@@ -778,7 +779,7 @@ script:
             if (p < ${mech_pan_min} || p > ${mech_pan_max} || t < ${mech_tilt_min} || t > ${mech_tilt_max}) return false;
             float r[4] = {id(zone_pan_min).state, id(zone_pan_max).state, id(zone_tilt_min).state, id(zone_tilt_max).state};
             const int n = (id(zone_n) >= 3 && id(zone_n) <= 8) ? id(zone_n) : 0;
-            return proie::autorise(p, t, n, id(zone_pts).data(), r, id(forb_mask), id(forb_pts).data(), ${forbid_margin});
+            return proie::autorise(p, t, n, id(zone_pts).data(), r, id(forb_mask), id(forb_pts).data(), ${forbid_margin}, id(mount_height).state);
           };
           auto alea = []() -> float { return random_float(); };
           auto sidx = id(pattern).active_index();
@@ -832,6 +833,7 @@ script:
             }
             cp = (pmin + pmax) / 2;
             ct = (tmin + tmax) / 2;
+            if (zn) proie::centreZone(zn, id(zone_pts).data(), id(mount_height).state, cp, ct);
           }
           if (ct > -3.0f) ct = -3.0f;
           const float h = id(mount_height).state;
@@ -930,7 +932,7 @@ interval:
           // Vrai si le laser a le droit d'éclairer ce point pendant un jeu
           float rect[4] = {pmin, pmax, tmin, tmax};
           auto allowed = [&](float p, float t) {
-            return proie::autorise(p, t, zn, id(zone_pts).data(), rect, id(forb_mask), id(forb_pts).data(), ${forbid_margin});
+            return proie::autorise(p, t, zn, id(zone_pts).data(), rect, id(forb_mask), id(forb_pts).data(), ${forbid_margin}, id(mount_height).state);
           };
 
           float tgt_pan = id(man_pan);
@@ -940,11 +942,11 @@ interval:
 
           if (id(trace_active)) {
             // --- Tracé du contour de la zone autorisée (2 tours), laser allumé ---
-            const int n = zn ? zn : 4;
+            // Avec des coins : chaque côté est une droite au sol, suivie en 8 pas
+            const int n = zn ? zn * 8 : 4;
             const int k = id(trace_idx) % n;
             if (zn) {
-              tgt_pan = id(zone_pts)[2 * k];
-              tgt_tilt = id(zone_pts)[2 * k + 1];
+              proie::bordZone(k / 8, (k % 8) / 8.0f, zn, id(zone_pts).data(), id(mount_height).state, tgt_pan, tgt_tilt);
             } else {
               tgt_pan = (k == 0 || k == 3) ? pmin : pmax;
               tgt_tilt = (k < 2) ? tmin : tmax;

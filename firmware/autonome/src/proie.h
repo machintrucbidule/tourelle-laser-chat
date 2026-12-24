@@ -388,16 +388,47 @@ inline void anglesVersSol(float pan, float tilt, float hauteur, float &X, float 
   Y = d * cosf(pan / 57.29578f);
 }
 
-// Zone autorisée, en angles. zone : n sommets (pan, tilt) d'un polygone, utilisé si n >= 3 ;
-// sinon rect = {pan gauche, pan droite, tilt bas, tilt haut}. interdites : 4 rectangles
-// (panA, tiltA, panB, tiltB), actifs quand les bits i et i+4 du masque sont à 1.
+// Point du bord de la zone autorisée : à la fraction u (0..1) du côté qui va du sommet k au suivant.
+// Les côtés sont des droites au sol (les murs d'une pièce), pas des droites en angles.
+inline void bordZone(int k, float u, int n, const float *zone, float hauteur, float &pan, float &tilt) {
+  const int j = (k + 1) % n;
+  float xa, ya, xb, yb;
+  anglesVersSol(zone[2 * k], zone[2 * k + 1], hauteur, xa, ya);
+  anglesVersSol(zone[2 * j], zone[2 * j + 1], hauteur, xb, yb);
+  solVersAngles(xa + (xb - xa) * u, ya + (yb - ya) * u, hauteur, pan, tilt);
+}
+
+// Centre de la zone autorisée : milieu, au sol, du rectangle qui contient ses n sommets
+inline void centreZone(int n, const float *zone, float hauteur, float &pan, float &tilt) {
+  float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
+  for (int i = 0; i < n; i++) {
+    float x, y;
+    anglesVersSol(zone[2 * i], zone[2 * i + 1], hauteur, x, y);
+    x0 = fminf(x0, x);
+    x1 = fmaxf(x1, x);
+    y0 = fminf(y0, y);
+    y1 = fmaxf(y1, y);
+  }
+  solVersAngles((x0 + x1) / 2, (y0 + y1) / 2, hauteur, pan, tilt);
+}
+
+// Zone autorisée. zone : n sommets (pan, tilt) visés au laser, utilisés si n >= 3 : ils sont reliés
+// par des droites au sol, et le test se fait au sol. Sinon rect = {pan gauche, pan droite, tilt bas,
+// tilt haut}, en angles. interdites : 4 rectangles en angles (panA, tiltA, panB, tiltB), actifs quand
+// les bits i et i+4 du masque sont à 1.
 inline bool autorise(float p, float t, int n, const float *zone, const float *rect, int masque,
-                     const float *interdites, float marge) {
+                     const float *interdites, float marge, float hauteur) {
   if (n >= 3) {
+    float x, y, xj, yj;
+    anglesVersSol(p, t, hauteur, x, y);
+    anglesVersSol(zone[2 * n - 2], zone[2 * n - 1], hauteur, xj, yj);
     bool dedans = false;
-    for (int i = 0, j = n - 1; i < n; j = i++) {
-      float pi = zone[2 * i], ti = zone[2 * i + 1], pj = zone[2 * j], tj = zone[2 * j + 1];
-      if (((ti > t) != (tj > t)) && (p < (pj - pi) * (t - ti) / (tj - ti) + pi)) dedans = !dedans;
+    for (int i = 0; i < n; i++) {
+      float xi, yi;
+      anglesVersSol(zone[2 * i], zone[2 * i + 1], hauteur, xi, yi);
+      if (((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) dedans = !dedans;
+      xj = xi;
+      yj = yi;
     }
     if (!dedans) return false;
   } else {

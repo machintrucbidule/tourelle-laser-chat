@@ -39,6 +39,7 @@ bool Turret::playCenter(int where, float &pan, float &tilt) const {
   zoneBounds(pmin, pmax, tmin, tmax);
   pan = (pmin + pmax) / 2;
   tilt = (tmin + tmax) / 2;
+  if (cfg.zoneN >= 3) proie::centreZone(cfg.zoneN, cfg.zone, cfg.height, pan, tilt);
   if (where == WHERE_AIM) {  // la visée demandée (pendant un tour de surface, la tête n'y est pas)
     pan = manPan_;
     tilt = manTilt_;
@@ -182,29 +183,8 @@ void Turret::zoneBounds(float &pmin, float &pmax, float &tmin, float &tmax) cons
 }
 
 bool Turret::allowed(float p, float t) const {
-  float pmin, pmax, tmin, tmax;
-  zoneBounds(pmin, pmax, tmin, tmax);
-  if (p < pmin - 0.01f || p > pmax + 0.01f || t < tmin - 0.01f || t > tmax + 0.01f) return false;
-  const int n = cfg.zoneN >= 3 ? cfg.zoneN : 0;
-  if (n) {
-    bool inside = false;
-    for (int i = 0, j = n - 1; i < n; j = i++) {
-      float pi = cfg.zone[2 * i], ti = cfg.zone[2 * i + 1];
-      float pj = cfg.zone[2 * j], tj = cfg.zone[2 * j + 1];
-      if (((ti > t) != (tj > t)) && (p < (pj - pi) * (t - ti) / (tj - ti) + pi)) inside = !inside;
-    }
-    if (!inside) return false;
-  }
-  for (int i = 0; i < 4; i++) {
-    if ((cfg.forbMask & (1 << i)) && (cfg.forbMask & (16 << i))) {
-      float a = cfg.forb[4 * i], b = cfg.forb[4 * i + 2];
-      float c = cfg.forb[4 * i + 1], d = cfg.forb[4 * i + 3];
-      if (p >= min(a, b) - FORBID_MARGIN && p <= max(a, b) + FORBID_MARGIN &&
-          t >= min(c, d) - FORBID_MARGIN && t <= max(c, d) + FORBID_MARGIN)
-        return false;
-    }
-  }
-  return true;
+  return proie::autorise(p, t, cfg.zoneN >= 3 ? cfg.zoneN : 0, cfg.zone, cfg.rect, cfg.forbMask, cfg.forb, FORBID_MARGIN,
+                         cfg.height);
 }
 
 void Turret::writeLaser() {
@@ -274,15 +254,15 @@ void Turret::tick() {
   bool gate = true;
 
   if (trace_) {
-    // Tracé du contour de la zone de jeu, deux tours
+    // Tracé du contour de la zone autorisée, deux tours. Avec des coins : chaque côté est une droite
+    // au sol, suivie en 8 pas. Sans coins : le rectangle, en angles.
     float pmin, pmax, tmin, tmax;
     zoneBounds(pmin, pmax, tmin, tmax);
     const int zn = cfg.zoneN >= 3 ? cfg.zoneN : 0;
-    const int n = zn ? zn : 4;
+    const int n = zn ? zn * 8 : 4;
     const int k = traceIdx_ % n;
     if (zn) {
-      tgtPan = cfg.zone[2 * k];
-      tgtTilt = cfg.zone[2 * k + 1];
+      proie::bordZone(k / 8, (k % 8) / 8.0f, zn, cfg.zone, cfg.height, tgtPan, tgtTilt);
     } else {
       tgtPan = (k == 0 || k == 3) ? pmin : pmax;
       tgtTilt = (k < 2) ? tmin : tmax;
